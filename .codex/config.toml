@@ -1,0 +1,11 @@
+# Sanctuary routing v1.0: project defaults only.
+# Keep credentials, machine-local MCP settings and paths outside Git.
+# Select Standard speed in the desktop composer; session selections may override defaults.
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 1
+default_subagent_model = "gpt-6-luna"
+default_subagent_reasoning_effort = "high"

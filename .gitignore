@@ -7,7 +7,13 @@
 /reports/local/
 /.venv/
 /.conda/
-/.codex/config.toml
+# Shared .codex/config.toml and .codex/agents/*.toml are tracked.
+# Keep machine-specific MCP/credentials in private user settings, never in tracked config.
+/.codex/*.local.toml
+/.codex/local/
+/.codex/auth.json
+/.codex/sessions/
+/.codex/log/
 /.env
 .env.*
 !.env.example

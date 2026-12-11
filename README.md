@@ -17,6 +17,7 @@ Unreal Engine 5 (native Windows); Blender (assets); NOAA/state GIS and appropria
 - [Geographic data and rights](docs/DATA-SOURCES.md)
 - [Rendering and benchmarks](docs/RENDERING.md)
 - [Codex and editor automation](docs/CODEX-WORKFLOW.md)
+- [Adaptive model routing and usage controls](docs/MODEL-ROUTING.md)
 - [Local reference capture](docs/REFERENCE-CAPTURE.md)
 
 No cloud services, subscriptions, paid assets, Google API keys, or full-island downloads are needed for the first milestone. A public repo is not a license to redistribute third-party assets. See [rights policy](docs/DATA-SOURCES.md).

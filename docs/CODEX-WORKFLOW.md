@@ -2,6 +2,9 @@
 
 Use the owner's existing Codex Desktop with the repository open as a local native Windows workspace on EVO-2. No separate CLI install is required. Use native Windows editor/tool processes and verify local GPU access. AGENTS.md is persistent guidance. Start each new session with "Continue from STATUS.md. Execute the next unfinished task, test, update status." Owner should not need a separate ChatGPT chat.
 
+## Native model routing
+Follow docs/MODEL-ROUTING.md for configuration validation, capability-based routing, local activation and usage comparison. Default primary Luna High; select Standard speed in the UI. Use a single bounded specialist only where useful. Do not change global configuration, API authentication or spend credits. Preserve existing local work and MCP settings when syncing the tracked project config.
+
 ## Editor integration (version-dependent)
 Epic official Unreal MCP: https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor
 Experimental feature documented for 5.9. Verify installed stable patch/plugin availability; open the actual project. Follow the docs' Enable Plugins step and restart editor. Verify server status and loopback endpoint in editor preferences. Use Unreal Assistant external Codex integration if available; alternatively generate Codex client config via editor UI or console:
@@ -13,7 +16,7 @@ Inspect generated config and endpoint; it is write-once if existing config, so m
 codex mcp add unreal-mcp --url <verified-local-endpoint>
 codex mcp list
 ```
-Do not execute placeholder literally; read the endpoint in editor. Keep loopback, no external forwarding. Prefer project-local config where supported; local config ignored in public Git. Restart agent session after changes. First call read-only inspect scene, then spawn/delete one disposable actor, save only intentional changes. Record tool availability and errors. If unavailable use UE Python Editor Script Plugin, editor commandlets (verify supported flags/version), Blueprint/C++ and local CLI; never block the project on MCP.
+Do not execute placeholder literally; read the endpoint in editor. Keep loopback, no external forwarding. The project .codex/config.toml is now tracked and intentionally contains only routing defaults. Keep machine-specific MCP endpoints, credentials and private paths in supported private user settings; do not add them to the tracked file or overwrite the shared defaults. Restart agent session after changes. First call read-only inspect scene, then spawn/delete one disposable actor, save only intentional changes. Record tool availability and errors. If unavailable use UE Python Editor Script Plugin, editor commandlets (verify supported flags/version), Blueprint/C++ and local CLI; never block the project on MCP.
 
 Optional documentation MCP (configure through the desktop app where supported; CLI alternative shown below):
 ```powershell
