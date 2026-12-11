@@ -14,14 +14,15 @@ Use the EVO-2 first (the owner's only currently available workstation). Codex De
 ## Clone and open in Codex Desktop
 In PowerShell:
 ```powershell
-New-Item -ItemType Directory -Force C:\Projects | Out-Null
-Set-Location C:\Projects
+$Projects = Join-Path $env:USERPROFILE 'Projects'
+New-Item -ItemType Directory -Force $Projects | Out-Null
+Set-Location $Projects
 git clone https://github.com/drkmtr1/Project-Sanctuary.git
 Set-Location Project-Sanctuary
 git lfs install
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/doctor.ps1
 ```
-Open C:\Projects\Project-Sanctuary in Codex Desktop as a local project. If already cloned, use that checkout; don't clone over it. With a clean working tree, use git pull --ff-only to receive the updated instructions. If a path is not on PATH, restart terminal or give Codex the installation location. If PowerShell script policy blocks it, inspect script then follow your local policy; do not globally weaken execution policy. The doctor is inventory only, does not install or download anything.
+Open the Project-Sanctuary subfolder of your Windows user-profile Projects directory (usually `%USERPROFILE%\Projects\Project-Sanctuary`) in Codex Desktop as a local project. Keep the actual checkout path local; resolve paths relative to the workspace rather than hard-coding a username. If already cloned, use that checkout; don't clone over it. With a clean working tree, use git pull --ff-only to receive the updated instructions. If a path is not on PATH, restart terminal or give Codex the installation location. If PowerShell script policy blocks it, inspect script then follow your local policy; do not globally weaken execution policy. The doctor is inventory only, does not install or download anything.
 
 First Codex message:
 > Read AGENTS.md, STATUS.md and docs/START-HERE.md. You are the sole local implementation agent for Sanctuary. Start T01 and then T02 in the roadmap. Use my EVO-2 as the primary and only available workstation; the RTX 5090 is unavailable. Inspect and use the actual Windows hardware and tools, start with a scalable 1080p profile and measure performance. Do not require RTX hardware. Install routine missing free dependencies when I approve; set up Unreal editor automation, create the real project, and get a working first-person prototype. Continue through M01 in testable slices. Do not stop at a plan; run, test and repair. Ask me only for actual account, permission, licensing or visual-acceptance blockers. Keep STATUS.md current.
