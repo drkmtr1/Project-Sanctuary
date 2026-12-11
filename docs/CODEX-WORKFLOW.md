@@ -1,6 +1,6 @@
 # Codex — local development and automation
 
-Use local native Windows Codex launched from repository root; use desktop app or CLI. AGENTS.md is persistent guidance. Start each new session with "Continue from STATUS.md. Execute the next unfinished task, test, update status." Owner should not need a separate ChatGPT chat.
+Use the owner's existing Codex Desktop with the repository open as a local native Windows workspace on EVO-2. No separate CLI install is required. Use native Windows editor/tool processes and verify local GPU access. AGENTS.md is persistent guidance. Start each new session with "Continue from STATUS.md. Execute the next unfinished task, test, update status." Owner should not need a separate ChatGPT chat.
 
 ## Editor integration (version-dependent)
 Epic official Unreal MCP: https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor
@@ -8,14 +8,14 @@ Experimental feature documented for 5.9. Verify installed stable patch/plugin av
 ```
 ModelContextProtocol.GenerateClientConfig Codex
 ```
-Inspect generated config and endpoint; it is write-once if existing config, so merge only the relevant entry instead of overwriting. For external CLI, use the actual endpoint:
+Inspect generated config and endpoint; it is write-once if existing config, so merge only the relevant entry instead of overwriting. Use the desktop app's supported MCP configuration workflow with the actual endpoint, preserving existing settings. Consult official documentation for the installed app version. The following is an alternative only if the standalone CLI is already available or the owner chooses it:
 ```powershell
 codex mcp add unreal-mcp --url <verified-local-endpoint>
 codex mcp list
 ```
 Do not execute placeholder literally; read the endpoint in editor. Keep loopback, no external forwarding. Prefer project-local config where supported; local config ignored in public Git. Restart agent session after changes. First call read-only inspect scene, then spawn/delete one disposable actor, save only intentional changes. Record tool availability and errors. If unavailable use UE Python Editor Script Plugin, editor commandlets (verify supported flags/version), Blueprint/C++ and local CLI; never block the project on MCP.
 
-Optional documentation MCP:
+Optional documentation MCP (configure through the desktop app where supported; CLI alternative shown below):
 ```powershell
 codex mcp add openaiDeveloperDocs --url https://developers.openai.com/mcp
 codex mcp list

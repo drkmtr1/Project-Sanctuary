@@ -4,7 +4,7 @@ A native Windows, geographically grounded, photorealistic first-person recreatio
 
 **Start here:** [Windows setup](docs/START-HERE.md) → [AGENTS.md](AGENTS.md) → [current milestone](STATUS.md).
 
-This is the initial Codex development foundation, not a playable Unreal build. The editor project and binary assets will be produced and tested on the owner's local Windows workstation.
+This is the initial Codex development foundation, not a playable Unreal build. The editor project and binary assets will be produced and tested on the owner's EVO-2 Windows workstation using Codex Desktop. The RTX 5090 is currently unavailable and is a future optional higher-quality target.
 
 ## What success looks like
 Stand on Kailua Beach, walk freely, hear the ocean, and recognize the coastline, offshore islands and mountain silhouettes. Expand into public streets, Lanikai and downtown only after the first experience works.

@@ -1,6 +1,6 @@
 # Roadmap — ship satisfying experiences
 
-No artificial deadlines. Limit active work to one vertical slice; do not start future milestones just because an agent can. All targets are proposals, not attained results.
+No artificial deadlines. Limit active work to one vertical slice; do not start future milestones just because an agent can. All targets are proposals, not attained results. Current acceptance hardware is the EVO-2 only; RTX 5090 testing is deferred and cannot block a working M01.
 
 ## M01 — Return to Kailua (v0.1–0.2)
 | Task | Implement | Evidence required |
@@ -10,7 +10,7 @@ No artificial deadlines. Limit active work to one vertical slice; do not start f
 | T03 | Fetch only NOAA DEM tile subset covering configured AOI; inspect CRS/datum/nodata and coastline; build projected landscape, offshore islands and distant silhouette; retain original metadata and local checksums | GIS extent/preview, validated terrain conversion, at least three independent public control points, bearings/distances |
 | T04 | Beach materials, landscape collision, physically plausible ocean with shoreline blending/foam, SkyAtmosphere, clouds, sunrise fixed preset; distinguish bay from offshore ocean | Ground-level images at 3 fixed viewpoints; compare silhouette and scale with rights-cleared references; no horizon/cloud artifacts |
 | T05 | Refine sand/wet sand, vegetation (ironwood/palm/naupaka where supported by reference), ambience and wave spatial sound; use local original/cleared assets | 3 reproducible screenshots plus 60s walk, credits, no obvious tiling/float/intersection |
-| T06 | Profile real GPUs, adjust Lumen/Nanite/TSR and RT features; package Windows and test from clean output | Local Win64 build, launch outside editor, offline smoke test, profile/settings and known gaps |
+| T06 | Profile actual EVO-2 Radeon GPU, adjust Lumen/Nanite/TSR and supported RT features; package Windows and test from clean output | Local Win64 build, launch outside editor, offline smoke test, profile/settings and known gaps |
 | T07 | Owner explores and accepts the beach; improve highest-impact discrepancies, then tag/version if owner authorizes | Owner visual acceptance, reproducible instructions and retained release |
 
 Minimum success: recognizable coastline and Mokulua island silhouettes from actual mapped beach viewpoints, uninterrupted 3-minute beach walk with plausible water/sky/sand and ambient audio, standalone offline Windows executable. The view toward islands must match actual orientation from each chosen viewpoint, not a single generic background. Do not gate a useful v0.1 on perfect town coverage. Mark provisional terrain or art explicitly.
