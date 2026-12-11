@@ -1,0 +1,31 @@
+# Codex — local development and automation
+
+Use local native Windows Codex launched from repository root; use desktop app or CLI. AGENTS.md is persistent guidance. Start each new session with "Continue from STATUS.md. Execute the next unfinished task, test, update status." Owner should not need a separate ChatGPT chat.
+
+## Editor integration (version-dependent)
+Epic official Unreal MCP: https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor
+Experimental feature documented for 5.9. Verify installed stable patch/plugin availability; open the actual project. Follow the docs' Enable Plugins step and restart editor. Verify server status and loopback endpoint in editor preferences. Use Unreal Assistant external Codex integration if available; alternatively generate Codex client config via editor UI or console:
+```
+ModelContextProtocol.GenerateClientConfig Codex
+```
+Inspect generated config and endpoint; it is write-once if existing config, so merge only the relevant entry instead of overwriting. For external CLI, use the actual endpoint:
+```powershell
+codex mcp add unreal-mcp --url <verified-local-endpoint>
+codex mcp list
+```
+Do not execute placeholder literally; read the endpoint in editor. Keep loopback, no external forwarding. Prefer project-local config where supported; local config ignored in public Git. Restart agent session after changes. First call read-only inspect scene, then spawn/delete one disposable actor, save only intentional changes. Record tool availability and errors. If unavailable use UE Python Editor Script Plugin, editor commandlets (verify supported flags/version), Blueprint/C++ and local CLI; never block the project on MCP.
+
+Optional documentation MCP:
+```powershell
+codex mcp add openaiDeveloperDocs --url https://developers.openai.com/mcp
+codex mcp list
+```
+Official Codex docs: https://github.com/openai/codex and https://learn.chatgpt.com/docs/cli. Do not add random third-party servers. Use Blender background Python scripts (`blender --background --python path/to/script.py`), versioned source and reproducible exports; inspect any community Blender MCP before installation, pin revision and use least privilege only if it demonstrably helps.
+
+## Execution cycle
+Inspect -> change small slice -> run/test -> capture screenshot -> review actual image/log -> repair -> retain last good build -> update STATUS.md. For actual GUI interactions use supported local tools/owner intervention only where needed. If agent cannot see screenshots, save local captures and ask owner for visual feedback; do not claim inspection. Never pretend local machine actions succeeded in cloud.
+- Keep normal permissions and ask for approvals as required. Avoid destructive or broad shell permissions; no API keys in source.
+- Codex may use winget/free packages after reviewing official identity/version and obtaining permission if required. No paid license, subscriptions, account provisioning, driver changes or admin installs silently.
+- Version pin engine patch, Python dependencies and asset release once validated; document exact installed paths in ignored local report.
+- Use small commits, inspect diff and status; no pushing until owner authorizes, and no licensed assets or private metadata in public git.
+- Maintain enough local provenance and scripts to rebuild from clean checkout. At each completion, tell owner exactly how to launch and what visible improvement was made. Keep owner interactions focused on actual experience.

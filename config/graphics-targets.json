@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "targets_are_unmeasured": true,
+  "profiles": [
+    {
+      "id": "performance",
+      "gpu": "AMD Radeon integrated",
+      "output": [
+        1920,
+        1080
+      ],
+      "average_fps_goal": 30,
+      "ray_tracing": "optional",
+      "fallback": "software Lumen or lower quality"
+    },
+    {
+      "id": "ultra",
+      "gpu": "NVIDIA RTX 5090",
+      "output": [
+        2560,
+        1440
+      ],
+      "average_fps_goal": 60,
+      "ray_tracing": "hardware when supported and profiled"
+    },
+    {
+      "id": "cinematic",
+      "gpu": "NVIDIA RTX 5090",
+      "output": "stills/video",
+      "ray_tracing": "path tracing optional"
+    }
+  ],
+  "capture_seconds": 60,
+  "record": [
+    "engine",
+    "driver",
+    "adapter",
+    "resolution",
+    "render_scale",
+    "upscaler",
+    "frame_generation",
+    "avg_fps",
+    "median_frame_ms",
+    "p95_frame_ms",
+    "1_percent_low_if_available",
+    "gpu_memory",
+    "hitches"
+  ]
+}

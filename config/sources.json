@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "noaa_dem_10335",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/HI_Kahoo_Lanai_Maui_Molo_Oahu_DEM_2022_10335/index.html",
+      "metadata": "https://catalog.data.gov/dataset/2022-2023-noaa-usgs-lidar-dem-hi-kahoolawe-lanai-maui-molokai-oahu",
+      "stage": "M01",
+      "status": "catalog verified; exact subset and rights pending",
+      "license": "verify dataset-specific metadata before reuse",
+      "bulk_download": false
+    },
+    {
+      "id": "hawaii_gis",
+      "url": "https://planning.hawaii.gov/gis/download-gis-data-expanded/",
+      "stage": "M01/M02",
+      "status": "catalog verified; layer selection pending",
+      "license": "verify each layer"
+    },
+    {
+      "id": "honolulu_open_data",
+      "url": "https://data.honolulu.gov/",
+      "stage": "M02/M03",
+      "status": "candidate; discover official layer and rights",
+      "license": "verify per dataset"
+    },
+    {
+      "id": "overture",
+      "url": "https://docs.overturemaps.org/",
+      "stage": "M03",
+      "status": "candidate",
+      "license": "theme/release-specific"
+    },
+    {
+      "id": "osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "stage": "M02/M03",
+      "status": "candidate",
+      "license": "ODbL; review obligations"
+    },
+    {
+      "id": "google_tiles",
+      "url": "https://developers.google.com/maps/documentation/tile/policies",
+      "stage": "optional",
+      "status": "disabled; visualization only, requires approval",
+      "license": "Google terms; no extraction/offline recreation"
+    }
+  ]
+}

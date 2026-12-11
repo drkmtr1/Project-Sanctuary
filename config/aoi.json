@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "description": "Provisional public Kailua beach/nearshore envelope; verify coverage and adjust from licensed GIS.",
+  "geographic_crs": "EPSG:4326",
+  "coordinate_order": "west,south,east,north",
+  "working_crs": "EPSG:32604",
+  "m01_bounds": [
+    -157.755,
+    21.37,
+    -157.665,
+    21.43
+  ],
+  "future_town_bounds": [
+    -157.79,
+    21.35,
+    -157.66,
+    21.46
+  ],
+  "origin_lon_lat": [
+    -157.727,
+    21.397
+  ],
+  "origin_status": "approximate public beach-area planning origin, not validated control point",
+  "vertical_datum": "UNRESOLVED: inspect source metadata before conversion",
+  "nearshore_resolution_m_goal": 1,
+  "background_resolution_m_goal": 4,
+  "require_source_coverage_check": true
+}

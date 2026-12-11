@@ -1,0 +1,3 @@
+# Geographic pipeline starter
+
+geo_frame.py and tests implement only the proposed local projected frame; not verified against actual UE plugin yet. Run python -m unittest discover -s tests -v from root. At T03 implement AOI-specific tile acquisition using NOAA index, source manifest and checksums, reprojection/crop, 16-bit heightmap conversion and synthetic raster fixtures. Use Python 3.12 venv; install rasterio, pyproj, geopandas, numpy and image encoder only when needed, pin tested dependency versions. GDAL/QGIS or conda-forge GIS environment may be appropriate if wheels fail. Never download the full dataset blindly. Keep local raw and derived data separate. Reuse geospatial manifest for Blender/UE, never independently guess scale.

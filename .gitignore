@@ -1,0 +1,34 @@
+# Local-only data, credentials, outputs
+/.local/
+/data/raw/
+/data/derived/
+/reference/private/
+/artifacts/
+/reports/local/
+/.venv/
+/.conda/
+/.codex/config.toml
+/.env
+.env.*
+!.env.example
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# Unreal and Blender generated/local files
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/
+**/.vs/
+**/.idea/
+*.sln
+*.suo
+*.VC.db
+*.blend1
+*.blend2
+# Binary content should enter git only after explicit license and LFS review.
+# Put imported third-party source assets under these ignored directories.
+**/Content/ThirdPartyLocal/
+**/Content/GeneratedLocal/
