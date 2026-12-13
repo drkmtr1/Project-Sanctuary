@@ -3,11 +3,22 @@ from pathlib import Path
 import sys
 header=Path(__file__).with_name('compare_water_height.py').read_text(encoding='utf-8').split('execute("assert unreal.get_editor_subsystem')[0]
 exec(header.replace('RebuildCheck9','RebuildCheck36'))
-level='L_BeachPreview';trial='--trial' in sys.argv;walk='--walk' in sys.argv;gentle='--gentle' in sys.argv;longwalk='--longwalk' in sys.argv;shelf='--shelf' in sys.argv
+save_trial='--save-trial' in sys.argv;saved='--saved-trial' in sys.argv
+if save_trial and saved:raise RuntimeError('Choose save or saved trial')
+level='L_E462_Trial3' if save_trial or saved else 'L_BeachPreview';trial='--trial' in sys.argv;walk='--walk' in sys.argv;gentle='--gentle' in sys.argv;longwalk='--longwalk' in sys.argv;shelf='--shelf' in sys.argv;far='--far-toe' in sys.argv;matched='--matched-toe' in sys.argv;farwalk='--far-walk' in sys.argv
+offset=300 if '--south-offset-3m' in sys.argv else -300 if '--north-offset-3m' in sys.argv else 0
+if offset and not walk:raise RuntimeError('Route offset requires --walk')
 if longwalk and not walk:raise RuntimeError('--longwalk requires --walk')
 if gentle and not trial:raise RuntimeError('--gentle requires --trial')
 if shelf and not gentle:raise RuntimeError('--shelf requires --gentle --trial')
-suffix=('-shelf' if shelf else '')+('-gentle' if gentle else '-trial' if trial else '')+('-longwalk' if longwalk else '-walk' if walk else '');out=ROOT/f'reports/local/shore-e462{suffix}-rays.json';rows=[]
+if far and not shelf:raise RuntimeError('--far-toe requires --shelf')
+if matched and (not shelf or far):raise RuntimeError('--matched-toe requires --shelf and excludes --far-toe')
+if farwalk and not ((matched or saved) and longwalk):raise RuntimeError('--far-walk requires matched or saved trial and --longwalk --walk')
+if save_trial and not matched:raise RuntimeError('--save-trial requires matched candidate')
+if saved and trial:raise RuntimeError('--saved-trial loads existing map without imports')
+suffix=('-saved' if saved else '-save' if save_trial else '')+('-farwalk' if farwalk else '-matched' if matched else '-far' if far else '')+('-south3m' if offset>0 else '-north3m' if offset<0 else '')+('-shelf' if shelf else '')+('-gentle' if gentle else '-trial' if trial else '')+('-longwalk' if longwalk else '-walk' if walk else '');out=ROOT/f'reports/local/shore-e462{suffix}-rays.json';rows=[]
+if save_trial:
+ execute("assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);target='/Game/GeneratedLocal/Maps/L_E462_Trial3';assert not assets.does_asset_exist(target);dup=assets.duplicate_asset('/Game/GeneratedLocal/Maps/L_BeachPreview',target);assert dup;assert assets.save_loaded_asset(dup,False)");time.sleep(20)
 execute("assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/GeneratedLocal/Maps/"+level+"')");time.sleep(6)
 if trial:
  code='''
@@ -29,6 +40,16 @@ o=next(x for x in actors.get_all_level_actors() if x.get_actor_label()=='Native 
  if shelf:
   shelfcode=code.replace('noaa_10335_e462_floor_gentle_experiment/e462_floor.fbx','noaa_10335_e462_route_shelf_experiment/e462_route_shelf.fbx').replace('Trial_E462Floor','Trial_E462Shelf').replace('Trial E462 floor','Trial E462 shelf')
   execute(shelfcode);time.sleep(5)
+ if far:
+  farcode=code.replace('noaa_10335_e462_floor_gentle_experiment/e462_floor.fbx','noaa_10335_e462_far_toe_experiment/e462_far_toe.fbx').replace('Trial_E462Floor','Trial_E462FarToe').replace('Trial E462 floor','Trial E462 far toe')
+  execute(farcode);time.sleep(5)
+ if matched:
+  for part in ('visible','collision'):
+   matchedcode=code.replace('noaa_10335_e462_floor_gentle_experiment/e462_floor.fbx','noaa_10335_e462_far_toe_matched_experiment/e462_far_toe_'+part+'.fbx').replace('Trial_E462Floor','Trial_E462Matched'+part).replace('Trial E462 floor','Trial E462 matched '+part)
+   if part=='collision':matchedcode += '\nc.set_visibility(False)\n'
+   execute(matchedcode);time.sleep(5)
+if save_trial:
+ execute("assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem);trialactors=[a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Trial E462')];assert len(trialactors)==4, len(trialactors);assert all(assets.save_loaded_asset(a.static_mesh_component.get_editor_property('static_mesh'),False) for a in trialactors);assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()")
 execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()');time.sleep(10)
 try:
  for pitch in (-12,-20):
@@ -36,7 +57,7 @@ try:
   code='''
 import unreal,json
 w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();pc=unreal.GameplayStatics.get_player_controller(w,0);p=unreal.GameplayStatics.get_player_character(w,0);q=p.get_actor_location();width,height=pc.get_viewport_size();r=[]
-for u,v in ((.50,.72),(.60,.68),(.70,.60),(.75,.51),(.80,.45),(.85,.42),(.90,.38)):
+for u,v in ((.50,.72),(.60,.68),(.70,.60),(.75,.51),(.80,.45),(.85,.42),(.90,.38),(.55,.324),(.58,.325),(.60,.326),(.62,.327),(.64,.328),(.66,.329)):
  start,direction=pc.deproject_screen_position_to_world(width*u,height*v);h=unreal.SystemLibrary.line_trace_single(w,start,start+direction*100000,unreal.TraceTypeQuery.ECC_VISIBILITY,True,[],unreal.DrawDebugTrace.NONE,True);d=h.to_dict() if h else None;pt=d['location'] if d and d['blocking_hit'] else None;a=d['hit_actor'] if pt else None
  r.append({'u':u,'v':v,'position_cm':[pt.x,pt.y,pt.z] if pt else None,'actor':a.get_actor_label() if a else None})
 open(OUT,'w').write(json.dumps({'position_cm':[q.x,q.y,q.z],'grounded':p.character_movement.is_moving_on_ground(),'viewport':[width,height],'samples':r,'limitation':'Approximate rays; water is noncolliding, refracts, and changes with time.'}))
@@ -46,13 +67,17 @@ open(OUT,'w').write(json.dumps({'position_cm':[q.x,q.y,q.z],'grounded':p.charact
   r=call('SceneCaptureToolset.SceneCaptureToolset','CaptureGameViewport',{'world':{'refPath':f'/Game/GeneratedLocal/Maps/UEDPIE_0_{level}.{level}'},'maxResolution':1280});images=[v for v in r['result']['content'] if v.get('type')=='image'];assert len(images)==1
   (ROOT/f'reports/local/shore-e462{suffix}-pitch{pitch}.png').write_bytes(base64.b64decode(images[0]['data']))
   print('Captured',pitch,state['position_cm'],flush=True)
+  if pitch == -12 and '--sequence' in sys.argv:
+   for frame in range(12):
+    time.sleep(1);shot=call('SceneCaptureToolset.SceneCaptureToolset','CaptureGameViewport',{'world':{'refPath':f'/Game/GeneratedLocal/Maps/UEDPIE_0_{level}.{level}'},'maxResolution':1280});frames=[v for v in shot['result']['content'] if v.get('type')=='image'];assert len(frames)==1
+    (ROOT/f'reports/local/shore-e462{suffix}-sequence-{frame:02}.png').write_bytes(base64.b64decode(frames[0]['data']))
  if '--raised-view' in sys.argv or gentle:
   execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector(50000,13700,500),False,True);unreal.GameplayStatics.get_player_controller(w,0).set_control_rotation(unreal.Rotator(pitch=-18,yaw=-45,roll=0))");time.sleep(5)
   r=call('SceneCaptureToolset.SceneCaptureToolset','CaptureGameViewport',{'world':{'refPath':f'/Game/GeneratedLocal/Maps/UEDPIE_0_{level}.{level}'},'maxResolution':1280});images=[v for v in r['result']['content'] if v.get('type')=='image'];assert len(images)==1
   (ROOT/f'reports/local/shore-e462{suffix}-raised-area.png').write_bytes(base64.b64decode(images[0]['data']))
  if walk:
   state_file=ROOT/'reports/local/shore-e462-walk-state.json';samples=[]
-  execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector(46200,13900,500),False,True);unreal.GameplayStatics.get_player_controller(w,0).set_control_rotation(unreal.Rotator(pitch=0,yaw=-4,roll=0))");time.sleep(3)
+  execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector("+str(55000 if farwalk else 46200)+","+str(13300 if farwalk else 13900+offset)+",500),False,True);unreal.GameplayStatics.get_player_controller(w,0).set_control_rotation(unreal.Rotator(pitch=0,yaw=-4,roll=0))");time.sleep(3)
   duration=12 if longwalk else 8
   execute("import unreal,time;w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();unreal._e462_player=unreal.GameplayStatics.get_player_character(w,0);unreal._e462_start=time.monotonic();unreal._e462_duration="+str(duration)+";exec(\"def _e462_tick(dt):\\n if time.monotonic()-unreal._e462_start<unreal._e462_duration: unreal._e462_player.add_movement_input(unreal.Vector(0.997564,-0.069756,0),1.0,False)\");unreal._e462_handle=unreal.register_slate_post_tick_callback(_e462_tick)")
   sample_start=time.monotonic()
@@ -61,6 +86,6 @@ open(OUT,'w').write(json.dumps({'position_cm':[q.x,q.y,q.z],'grounded':p.charact
   execute("unreal.unregister_slate_post_tick_callback(unreal._e462_handle)")
   (ROOT/f'reports/local/shore-e462{suffix}.json').write_text(json.dumps({'samples':samples,'limitation':'Sampled checkpoints on one automated movement-input walk; not physical keyboard, continuous collision or all routes.'},indent=2));print('WALK',samples,flush=True)
   if not all(sample['grounded'] for sample in samples) or samples[-1]['x']<samples[0]['x']+500:raise RuntimeError('Synthetic walk failed or did not advance')
-  if longwalk and max(sample['x'] for sample in samples)<50500:raise RuntimeError('Long walk did not reach beyond the connector')
+  if longwalk and max(sample['x'] for sample in samples)<(59000 if farwalk else 50500):raise RuntimeError('Long walk did not reach beyond the connector')
 finally:execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_end_play()')
 out.write_text(json.dumps({'views':rows,'limitation':'Approximate pitch at owner-reported grid position and heading; not same water/cloud phase.'},indent=2))
