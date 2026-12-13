@@ -1,6 +1,6 @@
 # Local Sanctuary preview
 
-Run `Sanctuary.exe` in this folder on the EVO-2, or run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/launch-preview.ps1` from the project. The project launcher requests a 1920x1080 window and forces that size because Unreal otherwise clamps it on this display. The launcher uses the local v43 build; add `-Prior` for v42 or `-Previous` for the owner-tested v17 fallback. This is an early local prototype; it is not a public release.
+Run `Sanctuary.exe` in this folder on the EVO-2, or run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/launch-preview.ps1` from the project. The project launcher requests a 1920x1080 window and forces that size because Unreal otherwise clamps it on this display. The launcher uses the local v44 build; add `-Prior` for v43 or `-Previous` for the owner-tested v17 fallback. This is an early local prototype; it is not a public release.
 
 Controls: WASD to move, mouse or arrow keys to look, Left Shift toggles sprint, R reloads the current map, Escape pauses or resumes, Q quits, I opens or closes the controls and credits panel, and L jumps to an approximate Lanikai island viewpoint. R returns to the starting point. Arrow-key look is new in v22; Q was added in v21; Alt+F4 closes either version. V23 permits looking almost directly up and down.
 

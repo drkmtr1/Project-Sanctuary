@@ -2,10 +2,16 @@
 from pathlib import Path
 import sys
 header=Path(__file__).with_name('compare_water_height.py').read_text(encoding='utf-8').split('execute("assert unreal.get_editor_subsystem')[0]
-exec(header.replace('RebuildCheck9','RebuildCheck36'))
+project_dir='main' if '--main' in sys.argv else 'ProductionCheckE462' if '--production-copy' in sys.argv else 'RebuildCheck36'
+if project_dir=='main' and ('--trial' in sys.argv or '--save-trial' in sys.argv):raise RuntimeError('Main-project diagnostic must be read-only')
+if project_dir=='main':header=header.replace('.local/RebuildCheck9/RebuildCheck9.uproject','unreal/Sanctuary/Sanctuary.uproject')
+elif project_dir=='ProductionCheckE462':header=header.replace('.local/RebuildCheck9/RebuildCheck9.uproject','.local/ProductionCheckE462/Sanctuary.uproject')
+else:header=header.replace('RebuildCheck9','RebuildCheck36')
+exec(header)
 save_trial='--save-trial' in sys.argv;saved='--saved-trial' in sys.argv
 if save_trial and saved:raise RuntimeError('Choose save or saved trial')
-morning='--morning' in sys.argv;morning_floor='--morning-floor' in sys.argv
+morning='--morning' in sys.argv;morning_floor='--morning-floor' in sys.argv;joined='--joined-shore' in sys.argv
+if joined and not ('--gentle' in sys.argv and '--matched-toe' in sys.argv):raise RuntimeError('--joined-shore requires matched candidate')
 if morning_floor and not (morning and '--gentle' in sys.argv):raise RuntimeError('--morning-floor requires --morning --gentle')
 if morning and (save_trial or saved):raise RuntimeError('--morning uses an unsaved trial')
 level='L_E462_Trial3' if save_trial or saved else 'L_BeachMorning' if morning else 'L_BeachPreview';trial='--trial' in sys.argv;walk='--walk' in sys.argv;gentle='--gentle' in sys.argv;longwalk='--longwalk' in sys.argv;shelf='--shelf' in sys.argv;far='--far-toe' in sys.argv;matched='--matched-toe' in sys.argv;farwalk='--far-walk' in sys.argv
@@ -16,10 +22,10 @@ if gentle and not trial:raise RuntimeError('--gentle requires --trial')
 if shelf and not gentle:raise RuntimeError('--shelf requires --gentle --trial')
 if far and not shelf:raise RuntimeError('--far-toe requires --shelf')
 if matched and (not shelf or far):raise RuntimeError('--matched-toe requires --shelf and excludes --far-toe')
-if farwalk and not ((matched or saved) and longwalk):raise RuntimeError('--far-walk requires matched or saved trial and --longwalk --walk')
+if farwalk and not ((matched or saved or project_dir in ('ProductionCheckE462','main')) and longwalk):raise RuntimeError('--far-walk requires matched or saved trial and --longwalk --walk')
 if save_trial and not matched:raise RuntimeError('--save-trial requires matched candidate')
 if saved and trial:raise RuntimeError('--saved-trial loads existing map without imports')
-suffix=('-lowered' if morning_floor else '')+('-morning' if morning else '')+('-saved' if saved else '-save' if save_trial else '')+('-farwalk' if farwalk else '-matched' if matched else '-far' if far else '')+('-south3m' if offset>0 else '-north3m' if offset<0 else '')+('-shelf' if shelf else '')+('-gentle' if gentle else '-trial' if trial else '')+('-longwalk' if longwalk else '-walk' if walk else '');out=ROOT/f'reports/local/shore-e462{suffix}-rays.json';rows=[]
+suffix=('-main' if project_dir=='main' else '')+('-joined' if joined else '')+('-production' if project_dir=='ProductionCheckE462' else '')+('-lowered' if morning_floor else '')+('-morning' if morning else '')+('-saved' if saved else '-save' if save_trial else '')+('-farwalk' if farwalk else '-matched' if matched else '-far' if far else '')+('-south3m' if offset>0 else '-north3m' if offset<0 else '')+('-shelf' if shelf else '')+('-gentle' if gentle else '-trial' if trial else '')+('-longwalk' if longwalk else '-walk' if walk else '');out=ROOT/f'reports/local/shore-e462{suffix}-rays.json';rows=[]
 if save_trial:
  execute("assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);target='/Game/GeneratedLocal/Maps/L_E462_Trial3';assert not assets.does_asset_exist(target);dup=assets.duplicate_asset('/Game/GeneratedLocal/Maps/L_BeachPreview',target);assert dup;assert assets.save_loaded_asset(dup,False)");time.sleep(20)
 execute("assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/GeneratedLocal/Maps/"+level+"')");time.sleep(6)
@@ -42,6 +48,7 @@ o=next(x for x in actors.get_all_level_actors() if x.get_actor_label()=='Native 
  if morning:code=code.replace('Trial_E462Floor','Trial_E462FloorMorning')
  basecode=code
  if morning_floor:code=code.replace('noaa_10335_e462_floor_gentle_experiment','noaa_10335_e462_morning_floor_experiment')
+ if joined:code=code.replace('noaa_10335_e462_floor_gentle_experiment','noaa_10335_e462_joined_shore_trial')
  execute(code);time.sleep(5)
  code=basecode
  if shelf:
@@ -55,6 +62,22 @@ o=next(x for x in actors.get_all_level_actors() if x.get_actor_label()=='Native 
    matchedcode=code.replace('noaa_10335_e462_floor_gentle_experiment/e462_floor.fbx','noaa_10335_e462_far_toe_matched_experiment/e462_far_toe_'+part+'.fbx').replace('Trial_E462Floor','Trial_E462Matched'+part).replace('Trial E462 floor','Trial E462 matched '+part)
    if part=='collision':matchedcode += '\nc.set_visibility(False)\n'
    execute(matchedcode);time.sleep(5)
+ if joined:
+  replacecode="""
+import unreal
+from pathlib import Path
+root=Path(ROOT);assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+for name,label,source in [('Trial_JoinedInset','SM_Coast_1m_Provisional','coast_1m_inset.fbx'),('Trial_JoinedConnector','SM_Coast_Connector_Provisional','coast_1m_5m_connector.fbx')]:
+ path='/Game/GeneratedLocal/NOAA/'+name
+ if assets.does_asset_exist(path):raise RuntimeError('Trial replacement already exists')
+ found=[a for a in actors.get_all_level_actors() if a.get_actor_label()==label]
+ if len(found)!=1:raise RuntimeError('Unexpected actor count for '+label+': '+str(len(found)))
+ c=found[0].static_mesh_component;material=c.get_material(0);task=unreal.AssetImportTask();task.filename=str(root/'data/derived/noaa_10335_e462_joined_shore_trial'/source);task.destination_path='/Game/GeneratedLocal/NOAA';task.destination_name=name;task.automated=True;task.save=False
+ opt=unreal.FbxImportUI();opt.import_materials=False;opt.import_textures=False;opt.static_mesh_import_data.auto_generate_collision=False;task.options=opt;unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task]);mesh=assets.load_asset(path)
+ if not mesh:raise RuntimeError('Replacement import failed')
+ mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag',unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE);c.set_static_mesh(mesh);c.set_material(0,material)
+""".replace('ROOT',repr(str(ROOT)))
+  execute(replacecode);time.sleep(5)
 if save_trial:
  execute("assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem);trialactors=[a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Trial E462')];assert len(trialactors)==4, len(trialactors);assert all(assets.save_loaded_asset(a.static_mesh_component.get_editor_property('static_mesh'),False) for a in trialactors);assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()")
 execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()');time.sleep(10)
