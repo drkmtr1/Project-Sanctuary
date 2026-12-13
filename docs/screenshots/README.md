@@ -1,0 +1,11 @@
+# Local prototype screenshot
+
+![Automated walk along the prototype beach](v36-walk-baseline.jpg)
+
+This is a 1920×1080 capture from the local v36 automated walking-profile build, taken approximately five seconds into its run on the EVO-2. It is an early, geographically approximate prototype, not a photograph or a claim of current visual quality. The JPEG is a metadata-stripped, compressed copy of the original local PNG; the underlying datasets, assets and game package are not included here.
+
+The view uses terrain derived from the [2022–2023 NOAA/USGS Hawaii lidar DEM](https://www.fisheries.noaa.gov/inport/item/75971) and [NOAA NCEI Hawaii CUDEM](https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Hawaii_9428/index.html), with unmatched vertical datums. Please acknowledge NOAA and the U.S. Geological Survey. The original lidar metadata lists no access constraints and requests USGS acknowledgement; CUDEM metadata states it is not subject to U.S. copyright protection.
+
+The environment uses [Poly Haven Sand 03 and other Poly Haven assets](https://polyhaven.com/license), the [Nature Palm Kit](https://3d.freegameui.net/en/models/nature-palm-kit) and [ambientCG Foam 001](https://ambientcg.com/view?id=Foam001), each offered under CC0. Unreal Engine and its rendered water and sky are subject to the applicable [Epic content terms](https://www.unrealengine.com/eula/content). The screenshot contains no audio or external reference photograph.
+
+Illustrative vegetation placement and park shading were informed by 2021 [NOAA C-CAP canopy data](https://ocmgeodatastor1.blob.core.windows.net/ccap/bulk_download/C-CAP_High-Resolution_Data/Initial_C-CAP_High-Resolution_Land_Cover_Layers/Canopy/Pacific/index.html) and park data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The NOAA dataset's stated restriction on specified machine-learning uses applies; this image documents a rendered scene and is not a land-cover dataset. See [prototype credits](../PROTOTYPE-CREDITS.md) and [data provenance](../DATA-SOURCES.md) for the complete asset list, qualifications and outstanding review for distribution of the underlying data or game.
