@@ -5,7 +5,10 @@ header=Path(__file__).with_name('compare_water_height.py').read_text(encoding='u
 exec(header.replace('RebuildCheck9','RebuildCheck36'))
 save_trial='--save-trial' in sys.argv;saved='--saved-trial' in sys.argv
 if save_trial and saved:raise RuntimeError('Choose save or saved trial')
-level='L_E462_Trial3' if save_trial or saved else 'L_BeachPreview';trial='--trial' in sys.argv;walk='--walk' in sys.argv;gentle='--gentle' in sys.argv;longwalk='--longwalk' in sys.argv;shelf='--shelf' in sys.argv;far='--far-toe' in sys.argv;matched='--matched-toe' in sys.argv;farwalk='--far-walk' in sys.argv
+morning='--morning' in sys.argv;morning_floor='--morning-floor' in sys.argv
+if morning_floor and not (morning and '--gentle' in sys.argv):raise RuntimeError('--morning-floor requires --morning --gentle')
+if morning and (save_trial or saved):raise RuntimeError('--morning uses an unsaved trial')
+level='L_E462_Trial3' if save_trial or saved else 'L_BeachMorning' if morning else 'L_BeachPreview';trial='--trial' in sys.argv;walk='--walk' in sys.argv;gentle='--gentle' in sys.argv;longwalk='--longwalk' in sys.argv;shelf='--shelf' in sys.argv;far='--far-toe' in sys.argv;matched='--matched-toe' in sys.argv;farwalk='--far-walk' in sys.argv
 offset=300 if '--south-offset-3m' in sys.argv else -300 if '--north-offset-3m' in sys.argv else 0
 if offset and not walk:raise RuntimeError('Route offset requires --walk')
 if longwalk and not walk:raise RuntimeError('--longwalk requires --walk')
@@ -16,7 +19,7 @@ if matched and (not shelf or far):raise RuntimeError('--matched-toe requires --s
 if farwalk and not ((matched or saved) and longwalk):raise RuntimeError('--far-walk requires matched or saved trial and --longwalk --walk')
 if save_trial and not matched:raise RuntimeError('--save-trial requires matched candidate')
 if saved and trial:raise RuntimeError('--saved-trial loads existing map without imports')
-suffix=('-saved' if saved else '-save' if save_trial else '')+('-farwalk' if farwalk else '-matched' if matched else '-far' if far else '')+('-south3m' if offset>0 else '-north3m' if offset<0 else '')+('-shelf' if shelf else '')+('-gentle' if gentle else '-trial' if trial else '')+('-longwalk' if longwalk else '-walk' if walk else '');out=ROOT/f'reports/local/shore-e462{suffix}-rays.json';rows=[]
+suffix=('-lowered' if morning_floor else '')+('-morning' if morning else '')+('-saved' if saved else '-save' if save_trial else '')+('-farwalk' if farwalk else '-matched' if matched else '-far' if far else '')+('-south3m' if offset>0 else '-north3m' if offset<0 else '')+('-shelf' if shelf else '')+('-gentle' if gentle else '-trial' if trial else '')+('-longwalk' if longwalk else '-walk' if walk else '');out=ROOT/f'reports/local/shore-e462{suffix}-rays.json';rows=[]
 if save_trial:
  execute("assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);target='/Game/GeneratedLocal/Maps/L_E462_Trial3';assert not assets.does_asset_exist(target);dup=assets.duplicate_asset('/Game/GeneratedLocal/Maps/L_BeachPreview',target);assert dup;assert assets.save_loaded_asset(dup,False)");time.sleep(20)
 execute("assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/GeneratedLocal/Maps/"+level+"')");time.sleep(6)
@@ -36,7 +39,11 @@ o=next(x for x in actors.get_all_level_actors() if x.get_actor_label()=='Native 
 '''.replace('ROOT',repr(str(ROOT)))
  if gentle:code=code.replace('noaa_10335_e462_floor_experiment','noaa_10335_e462_floor_gentle_experiment').replace('Trial_E462Floor','Trial_E462FloorGentle')
  if walk:code=code.replace('Trial_E462Floor','Trial_E462FloorLong' if longwalk else 'Trial_E462FloorMove')
+ if morning:code=code.replace('Trial_E462Floor','Trial_E462FloorMorning')
+ basecode=code
+ if morning_floor:code=code.replace('noaa_10335_e462_floor_gentle_experiment','noaa_10335_e462_morning_floor_experiment')
  execute(code);time.sleep(5)
+ code=basecode
  if shelf:
   shelfcode=code.replace('noaa_10335_e462_floor_gentle_experiment/e462_floor.fbx','noaa_10335_e462_route_shelf_experiment/e462_route_shelf.fbx').replace('Trial_E462Floor','Trial_E462Shelf').replace('Trial E462 floor','Trial E462 shelf')
   execute(shelfcode);time.sleep(5)
