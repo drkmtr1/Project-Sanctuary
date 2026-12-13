@@ -1,6 +1,7 @@
 """Capture low-angle coastal views in baseline or candidate disposable maps."""
 from pathlib import Path
 import os
+import threading
 import sys
 if len(sys.argv) not in (2,3) or sys.argv[1] not in ('baseline','candidate') or (len(sys.argv)==3 and sys.argv[2]!='--outer'):raise SystemExit('Choose baseline or candidate, optionally --outer')
 tag=sys.argv[1];project='RebuildCheck34' if tag=='baseline' else 'RebuildCheck36'
@@ -16,6 +17,18 @@ try:
   execute("import json;w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);q=p.get_actor_location();open("+repr(str(state))+",'w').write(json.dumps({'x':q.x,'y':q.y,'z':q.z,'grounded':p.character_movement.is_moving_on_ground()}))")
   position=json.loads(state.read_text());rows.append(position)
   if abs(position['x']-x)>10 or abs(position['y']-y)>10 or not position['grounded']:raise RuntimeError('Unexpected camera position '+str(position))
+  if os.environ.get('SANCTUARY_WALK_SEAM')=='1' and x==133000:
+   trace=ROOT/'reports/local/lanikai-north-seam-walk-state.json';samples=[];errors=[]
+   h2,_=send({'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-11-25','capabilities':{},'clientInfo':{'name':'Sanctuary-north-seam','version':'1'}}});session2=h2['Mcp-Session-Id']
+   execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector(133800,64200,500),False,True);unreal.GameplayStatics.get_player_controller(w,0).set_control_rotation(unreal.Rotator(pitch=0,yaw=0,roll=0))");time.sleep(2)
+   def hold():
+    try:send({'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'call_tool','arguments':{'toolset_name':'InputToolset.InputToolset','tool_name':'ApplyInput','arguments':{'request':{'entries':[{'key':{'keyName':'W'},'value':{'x':1,'y':0,'z':0}}],'durationSeconds':4}}}}},session2)
+    except Exception as error:errors.append(str(error))
+   worker=threading.Thread(target=hold);worker.start()
+   for _ in range(8):
+    time.sleep(.5);execute("import json;w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);q=p.get_actor_location();open("+repr(str(trace))+",'w').write(json.dumps({'x':q.x,'y':q.y,'z':q.z,'grounded':p.character_movement.is_moving_on_ground()}))");samples.append(json.loads(trace.read_text()))
+   worker.join();(ROOT/'reports/local/lanikai-north-seam-walk.json').write_text(json.dumps({'samples':samples,'errors':errors,'limitation':'One synthetic 4-second route, sampled twice per second; does not prove continuous collision.'},indent=2));print('SEAM_WALK',samples,errors,flush=True)
+   execute(f"w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector({x},{y},500),False,True);unreal.GameplayStatics.get_player_controller(w,0).set_control_rotation(unreal.Rotator(pitch=-10,yaw=50,roll=0))");time.sleep(5)
   if os.environ.get('SANCTUARY_TRACE_OUTER')=='1' and x==133000:
    out=ROOT/'reports/local/lanikai-outer-detail-ray-traces.json'
    code='''

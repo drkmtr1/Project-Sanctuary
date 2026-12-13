@@ -1,5 +1,6 @@
 """Render unsaved north seam floor together with the outer-coast trial."""
 from pathlib import Path
+import os
 path=Path(__file__).with_name('capture_lanikai_outer_detail_trial.py')
 source=path.read_text(encoding='utf-8')
 source=source.replace('TrialOuter_', 'TrialOuterSeam_').replace('-outerdetail','-northseam')
@@ -21,4 +22,6 @@ a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.s
 execute(seam);time.sleep(5)
 '''
 source=source.replace('execute(detail);time.sleep(5)', 'execute(detail);time.sleep(5)\n'+extra)
+if os.environ.get('SANCTUARY_WALK_SEAM')=='1':
+ source=source.replace('TrialOuterSeam_', 'TrialOuterSeamWalk_').replace('Trial_SupportedSeamFloor', 'Trial_SupportedSeamWalkFloor').replace('Trial_NorthSeamFloor','Trial_NorthSeamWalkFloor').replace('-northseam','-northseam-walk')
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
