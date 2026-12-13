@@ -191,6 +191,7 @@ ocean.static_mesh_component.set_material(0, water)
 ocean.static_mesh_component.set_collision_profile_name('NoCollision')
 ocean.static_mesh_component.set_cast_shadow(False)
 runpy.run_path(str(ROOT / 'unreal/create_artistic_foam.py'))['create_artistic_foam'](ROOT)
+runpy.run_path(str(ROOT / 'unreal/create_native_ocean.py'))['create_native_ocean'](ROOT, import_file)
 actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(19000, 0, 500))
 # Match the established preview orientation explicitly: Rotator's positional
 # argument order is roll, pitch, yaw, not pitch, yaw, roll.

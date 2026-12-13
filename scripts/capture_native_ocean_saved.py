@@ -5,6 +5,7 @@ exec(header.replace('RebuildCheck9','RebuildCheck29'))
 state=ROOT/'.local/native-ocean-saved-position.json';rows={}
 for level in ('L_BeachPreview','L_BeachMorning'):
     execute("assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/GeneratedLocal/Maps/"+level+"')")
+    time.sleep(6)
     execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()');time.sleep(10)
     try:
         for name,x,y,z,yaw,pitch in [('spawn',19000,0,400,0,-5),('shore',14500,-3900,400,-90,-14),('lanikai',117323,39530,500,4.79,0)]:

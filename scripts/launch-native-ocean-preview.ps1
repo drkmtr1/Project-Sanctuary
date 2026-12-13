@@ -1,7 +1,7 @@
 param()
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$package = Join-Path $root 'artifacts\Win64-NativeOcean-Candidate'
+$package = Join-Path $root 'artifacts\Win64-NativeOcean-Aligned'
 $executable = Join-Path $package 'Sanctuary.exe'
 if (-not (Test-Path -LiteralPath $executable)) { throw "Missing local native-ocean candidate: $executable" }
 if (Get-Process -Name 'Sanctuary-Win64-Shipping' -ErrorAction SilentlyContinue) { throw 'Close the running Sanctuary preview first.' }

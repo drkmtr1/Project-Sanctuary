@@ -26,7 +26,7 @@ def create_information_widget():
         'This is a local prototype. Terrain, water and vegetation are approximate.\n\n'
         'SOURCES\n'
         'Terrain: NOAA / USGS Hawaii lidar 10335 (NAVD88 GEOID12B).\n'
-        'Islands: NOAA NCEI CUDEM 9428 (local mean sea level).\n'
+        'Islands and seabed: NOAA NCEI CUDEM 9428 (local mean sea level).\n'
         'Sand, grass, trees, table and foam: Poly Haven / ambientCG, CC0.\n'
         'Palms: Nature Palm Kit, Free Game 3D Assets, CC0.\n'
         'Park guide: NOAA C-CAP 2021; OpenStreetMap contributors, ODbL.\n'

@@ -15,3 +15,9 @@ Illustrative vegetation placement and park shading were informed by 2021 [NOAA C
 ![Automated walk with the native ocean candidate](native-ocean-candidate-walk.jpg)
 
 This 1920×1080 capture is from the separately instrumented native-ocean candidate at approximately five seconds into its automated walk. The native ocean and a provisional CUDEM-derived seabed remain experimental; the seabed uses local mean sea level, which is not aligned to the land DEM's NAVD88 datum. It is a rendered approximation rather than a measured tide, shoreline or reference photograph. The same source and attribution notes above apply. The candidate has not replaced the standard v39 preview.
+
+## Native ocean used by v40
+
+![Automated walk with the aligned native ocean](v40-native-ocean-walk.jpg)
+
+This metadata-stripped 1920×1080 image is from a separately instrumented aligned-ocean sibling at approximately five seconds into an automated walk. The native water and provisional CUDEM seabed were subsequently installed in the local v40 maps. It is not a capture of the packaged v40 executable, a reference photograph, a surveyed shoreline, or a measured tide. The seabed's local MSL has not been aligned to the land DEM's NAVD88 vertical datum. The source and attribution notes above apply.
