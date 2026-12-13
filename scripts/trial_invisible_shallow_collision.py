@@ -1,0 +1,3 @@
+from pathlib import Path
+h=Path('scripts/compare_water_height.py').read_text(encoding='utf-8').split('execute("assert unreal.get_editor_subsystem')[0];exec(h.replace('RebuildCheck9','RebuildCheck32'))
+execute("a=unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors(); old=next(x for x in a if x.get_actor_label()=='SM_Shore_Gap_CUDEM_Provisional');new=next(x for x in a if x.get_actor_label()=='Shallow capped trial');old.set_actor_hidden_in_game(False);old.set_actor_enable_collision(False);new.set_actor_hidden_in_game(True);new.set_actor_enable_collision(True);print('INVISIBLE_SHALLOW_COLLISION_TRIAL')")
