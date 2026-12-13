@@ -1,0 +1,7 @@
+{
+  "package": "v43 Win64 Shipping",
+  "cook_errors": 0,
+  "cook_warnings": 0,
+  "startup": "responsive after 20 seconds",
+  "limitations": "Hidden startup only; packaged HUD visuals, physical input, audio, offline use and performance untested."
+}
