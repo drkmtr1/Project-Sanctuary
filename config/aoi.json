@@ -3,7 +3,7 @@
   "description": "Provisional public Kailua beach/nearshore envelope; verify coverage and adjust from licensed GIS.",
   "geographic_crs": "EPSG:4326",
   "coordinate_order": "west,south,east,north",
-  "working_crs": "EPSG:32604",
+  "working_crs": "EPSG:6634",
   "m01_bounds": [
     -157.755,
     21.37,
@@ -21,7 +21,7 @@
     21.397
   ],
   "origin_status": "approximate public beach-area planning origin, not validated control point",
-  "vertical_datum": "UNRESOLVED: inspect source metadata before conversion",
+  "vertical_datum": "NOAA 10335 terrain: NAVD88 GEOID12B; CUDEM islands: local mean sea level; inter-datum transform unresolved",
   "nearshore_resolution_m_goal": 1,
   "background_resolution_m_goal": 4,
   "require_source_coverage_check": true

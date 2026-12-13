@@ -1,0 +1,11 @@
+{
+  "description": "Illustrative nonblocking shrubs inside the approximate Kailua Beach Park boundary; not mapped plants or verified local species.",
+  "placements": [
+    [20000, 3500, 0.80, 20],
+    [20210, 3610, 0.64, 135],
+    [20700, 5100, 0.78, 75],
+    [20880, 4960, 0.62, 215],
+    [22300, 6100, 0.72, 150],
+    [22500, 5980, 0.66, 300]
+  ]
+}

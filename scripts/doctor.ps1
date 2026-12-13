@@ -17,19 +17,23 @@ if ($UnrealRoot) {
     if (Test-Path $candidate) { $editor += $candidate }
 }
 $engineParent = Join-Path $env:ProgramFiles "Epic Games"
-if (Test-Path $engineParent) {
+foreach ($engineParent in @($engineParent, (Join-Path $env:USERPROFILE "Epic Games"))) {
+  if (Test-Path $engineParent) {
     Get-ChildItem $engineParent -Directory -Filter "UE_*" | ForEach-Object {
         $candidate = Join-Path $_.FullName "Engine\Binaries\Win64\UnrealEditor.exe"
         if (Test-Path $candidate) { $editor += $candidate }
     }
+  }
 }
-$blender = @(Find-CommandPath "blender.exe") | Where-Object { $_ }
-if ($BlenderPath -and (Test-Path $BlenderPath)) { $blender += $BlenderPath }
+$blender = [System.Collections.Generic.List[string]]::new()
+$blenderCommand = Find-CommandPath "blender.exe"
+if ($blenderCommand) { $blender.Add($blenderCommand) }
+if ($BlenderPath -and (Test-Path $BlenderPath)) { $blender.Add($BlenderPath) }
 $blenderParent = Join-Path $env:ProgramFiles "Blender Foundation"
 if (Test-Path $blenderParent) {
     Get-ChildItem $blenderParent -Directory | ForEach-Object {
         $candidate = Join-Path $_.FullName "blender.exe"
-        if (Test-Path $candidate) { $blender += $candidate }
+        if (Test-Path $candidate) { $blender.Add($candidate) }
     }
 }
 $gpu = @(Read-Cim "Win32_VideoController" | Select-Object Name, DriverVersion, VideoProcessor)
@@ -54,6 +58,11 @@ $report = [ordered]@{
 $local = Join-Path $root "reports\local"
 New-Item -ItemType Directory -Force -Path $local | Out-Null
 $json = $report | ConvertTo-Json -Depth 6
-$json | Set-Content -Encoding UTF8 (Join-Path $local "doctor.json")
+$incomplete = -not $os -or -not $computer -or $gpu.Count -eq 0 -or $disk.Count -eq 0
+$reportName = if ($incomplete) { "doctor-incomplete.json" } else { "doctor.json" }
+$json | Set-Content -Encoding UTF8 (Join-Path $local $reportName)
 $json
-Write-Host "Local report: reports/local/doctor.json"
+if ($incomplete) {
+    Write-Warning "Hardware inventory is incomplete; the previous complete report was preserved. Retry with normal Windows access."
+}
+Write-Host "Local report: reports/local/$reportName"

@@ -35,6 +35,15 @@ __pycache__/
 *.blend1
 *.blend2
 # Binary content should enter git only after explicit license and LFS review.
+**/Content/**/*.uasset
+**/Content/**/*.umap
 # Put imported third-party source assets under these ignored directories.
 **/Content/ThirdPartyLocal/
 **/Content/GeneratedLocal/
+# Local Unreal template artwork, cook-order logs and per-user/template metadata.
+/unreal/Sanctuary/Build/
+/unreal/Sanctuary/Media/
+/unreal/Sanctuary/Config/DefaultEditorPerProjectUserSettings.ini
+/unreal/Sanctuary/Config/TemplateDefs.ini
+/unreal/Sanctuary/Config/config.ini
+/unreal/Sanctuary/Content/FirstPerson/Lvl_FirstPerson.ini

@@ -30,5 +30,5 @@ Inspect -> change small slice -> run/test -> capture screenshot -> review actual
 - Keep normal permissions and ask for approvals as required. Avoid destructive or broad shell permissions; no API keys in source.
 - Codex may use winget/free packages after reviewing official identity/version and obtaining permission if required. No paid license, subscriptions, account provisioning, driver changes or admin installs silently.
 - Version pin engine patch, Python dependencies and asset release once validated; document exact installed paths in ignored local report.
-- Use small commits, inspect diff and status; no pushing until owner authorizes, and no licensed assets or private metadata in public git.
+- Inspect changes and synchronize meaningful, verified checkpoints to GitHub main under the owner's standing authorization; verify the remote after each push or merge. Keep incomplete experiments off main and exclude secrets, private metadata, restricted assets, generated caches and large local data. Never force-push or bypass protections.
 - Maintain enough local provenance and scripts to rebuild from clean checkout. At each completion, tell owner exactly how to launch and what visible improvement was made. Keep owner interactions focused on actual experience.

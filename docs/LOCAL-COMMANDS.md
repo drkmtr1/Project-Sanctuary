@@ -8,4 +8,4 @@ From repository root:
 - Codex: open repository root in existing Codex Desktop as a local Windows workspace; standalone CLI optional.
 - Version: git rev-parse HEAD; git status --short
 
-T02 must create reusable scripts for editor launch, tests and Win64 packaging based on detected engine path; do not hard-code an unverified path or build flags. Add exact working commands here after verifying. T03 must add bounded acquire/prepare commands. No actual UE package exists yet.
+The locally packaged v39 prototype runs with `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/launch-preview.ps1`; use `-Prior` for v38 or `-Previous` for the owner-tested v17. These local packages and imported assets are excluded from Git. See STATUS.md for actual verification, limitations and required local data; a checkout alone does not contain a packaged game. The source-engine packaging used the installed local Unreal 5.9 build and is documented in the local package log.

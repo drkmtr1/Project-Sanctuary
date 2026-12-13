@@ -1,0 +1,63 @@
+"""Bridge NOAA 10335 no-data holes with provisional CUDEM positive elevations.
+
+Only quads missing a 10335 corner and having all four available after fallback
+are emitted. Heights from two unaligned vertical datums meet at these edges.
+"""
+import json
+import argparse
+from pathlib import Path
+
+import numpy as np
+import rasterio
+from pyproj import Transformer
+from rasterio.enums import Resampling
+from rasterio.merge import merge
+from rasterio.warp import reproject
+
+ROOT = Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--submerged-experiment',action='store_true',help='Include CUDEM depths to -3 m in a separate visual-only mesh')
+args=parser.parse_args()
+manifest = json.loads((ROOT / 'data/raw/noaa_10335/subset-manifest.json').read_text())
+origin = json.loads((ROOT / 'config/aoi.json').read_text())['origin_lon_lat']
+e0, n0 = Transformer.from_crs(4326, 6634, always_xy=True).transform(*origin)
+bounds = (round(e0-100), round(n0-250), round(e0+400), round(n0+250))
+datasets = [rasterio.open(ROOT / tile['path']) for tile in manifest['tiles']]
+try:
+    arr, transform = merge(datasets, bounds=bounds, res=1, nodata=-9999, masked=True, resampling=Resampling.nearest)
+finally:
+    for ds in datasets:
+        ds.close()
+base = arr[0].data
+valid = ~np.ma.getmaskarray(arr[0]) & np.isfinite(base)
+fallback = np.full(base.shape, -9999, dtype=np.float32)
+with rasterio.open(ROOT / 'data/raw/noaa_cudem_9428/kailua_beach_window.tif') as src:
+    reproject(rasterio.band(src, 1), fallback, src_transform=src.transform, src_crs='EPSG:4326',
+              src_nodata=src.nodata, dst_transform=transform, dst_crs='EPSG:6634',
+              dst_nodata=-9999, resampling=Resampling.bilinear)
+fill = ~valid & np.isfinite(fallback) & (fallback > (-3 if args.submerged_experiment else 0))
+heights = np.where(valid, base, fallback)
+available = valid | fill
+quad = (available[:-1,:-1] & available[1:,:-1] & available[:-1,1:] & available[1:,1:] &
+        ~(valid[:-1,:-1] & valid[1:,:-1] & valid[:-1,1:] & valid[1:,1:]))
+used = np.zeros(base.shape, dtype=bool)
+used[:-1,:-1] |= quad; used[1:,:-1] |= quad; used[:-1,1:] |= quad; used[1:,1:] |= quad
+indices = np.zeros(base.shape, dtype=np.int32)
+indices[used] = np.arange(1, int(used.sum())+1)
+out = ROOT / 'data/derived/noaa_cudem_9428'
+out.mkdir(parents=True, exist_ok=True)
+stem='shore_gap_submerged_experiment' if args.submerged_experiment else 'shore_gap_fallback'
+with (out / (stem+'.obj')).open('w', encoding='ascii', newline='\n') as f:
+    f.write('# Provisional CUDEM gap fill: mixed vertical datums; no unverified extrapolation\n')
+    for row, col in zip(*np.nonzero(used)):
+        x,y = transform * (int(col)+0.5, int(row)+0.5)
+        f.write(f'v {x-e0:.3f} {y-n0:.3f} {heights[row,col]:.3f}\n')
+    for row,col in zip(*np.nonzero(quad)):
+        a,b,c,d = indices[row,col],indices[row,col+1],indices[row+1,col],indices[row+1,col+1]
+        f.write(f'f {a} {c} {b}\nf {b} {c} {d}\n')
+meta={'filled_source_cells':int(fill.sum()),'vertices':int(used.sum()),'triangles':int(quad.sum())*2,
+      'source_bounds_epsg6634_m':bounds,'method':('CUDEM > -3 m' if args.submerged_experiment else 'positive CUDEM')+' bilinear resampling only where NOAA 10335 is nodata; adjacent original heights retained',
+      'limitation':'CUDEM local MSL and NOAA NAVD88 are unaligned; shoreline, vertical steps and collision require verification'}
+metadata_name=stem+'.json' if args.submerged_experiment else 'shore-gap-fallback.json'
+(out / metadata_name).write_text(json.dumps(meta,indent=2)+'\n',encoding='utf-8')
+print(json.dumps(meta,indent=2))
