@@ -8,8 +8,9 @@ tag=sys.argv[1];project='RebuildCheck34' if tag=='baseline' else 'RebuildCheck36
 outer=len(sys.argv)==3
 header=Path(__file__).with_name('compare_water_height.py').read_text(encoding='utf-8').split('execute("assert unreal.get_editor_subsystem')[0]
 exec(header.replace('RebuildCheck9',project))
-state=ROOT/f'reports/local/lanikai-toe-{tag}{"-outer" if outer else ""}-positions.json';rows=[]
-execute("assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/GeneratedLocal/Maps/L_BeachPreview')");time.sleep(6)
+morning=os.environ.get('SANCTUARY_MORNING')=='1';level='L_BeachMorning' if morning else 'L_BeachPreview'
+state=ROOT/f'reports/local/lanikai-toe-{tag}{"-outer" if outer else ""}{"-morning" if morning else ""}-positions.json';rows=[]
+execute("assert unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/GeneratedLocal/Maps/"+level+"')");time.sleep(6)
 execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()');time.sleep(10)
 try:
  for x,y in (((129000,57000),(131000,60400),(133000,63400)) if outer else ((118000,38300),(121800,41000),(124500,43200))):
@@ -42,9 +43,9 @@ for u,v in ((.49,.42),(.52,.43),(.53,.44),(.54,.44),(.55,.45),(.56,.46),(.58,.46
 open(OUT,'w').write(json.dumps({'viewport':[width,height],'samples':rows,'limitation':'Approximate screen rays; water is noncolliding and refraction/wave phase can change visible pixels.'},indent=2))
 '''.replace('OUT',repr(str(out)))
    execute(code)
-  r=call('SceneCaptureToolset.SceneCaptureToolset','CaptureGameViewport',{'world':{'refPath':'/Game/GeneratedLocal/Maps/UEDPIE_0_L_BeachPreview.L_BeachPreview'},'maxResolution':1280});images=[v for v in r['result']['content'] if v.get('type')=='image']
+  r=call('SceneCaptureToolset.SceneCaptureToolset','CaptureGameViewport',{'world':{'refPath':f'/Game/GeneratedLocal/Maps/UEDPIE_0_{level}.{level}'},'maxResolution':1280});images=[v for v in r['result']['content'] if v.get('type')=='image']
   if len(images)!=1:raise RuntimeError('Expected one frame')
-  (ROOT/f'reports/local/lanikai-toe-{tag}{"-outer" if outer else ""}-{x}-{y}.png').write_bytes(base64.b64decode(images[0]['data']))
+  (ROOT/f'reports/local/lanikai-toe-{tag}{"-outer" if outer else ""}{"-morning" if morning else ""}-{x}-{y}.png').write_bytes(base64.b64decode(images[0]['data']))
   print(tag,position,flush=True)
 finally:execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_end_play()')
 state.write_text(json.dumps({'positions':rows,'limitation':'Approximate camera views; not confirmed to match the owner screenshot.'},indent=2))

@@ -24,4 +24,6 @@ execute(seam);time.sleep(5)
 source=source.replace('execute(detail);time.sleep(5)', 'execute(detail);time.sleep(5)\n'+extra)
 if os.environ.get('SANCTUARY_WALK_SEAM')=='1':
  source=source.replace('TrialOuterSeam_', 'TrialOuterSeamWalk_').replace('Trial_SupportedSeamFloor', 'Trial_SupportedSeamWalkFloor').replace('Trial_NorthSeamFloor','Trial_NorthSeamWalkFloor').replace('-northseam','-northseam-walk')
+if os.environ.get('SANCTUARY_MORNING')=='1':
+ source=source.replace('TrialOuterSeam_', 'TrialOuterSeamMorning_').replace('Trial_SupportedSeamFloor', 'Trial_SupportedSeamMorningFloor').replace('Trial_NorthSeamFloor','Trial_NorthSeamMorningFloor')
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
