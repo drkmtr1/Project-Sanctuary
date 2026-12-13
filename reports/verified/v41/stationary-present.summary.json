@@ -1,0 +1,23 @@
+{
+  "activity": "stationary",
+  "frame_records": 3105,
+  "present_modes": [
+    "Composed: Flip"
+  ],
+  "between_presents": {
+    "n": 3105,
+    "median_ms": 9.58,
+    "p95_ms": 10.713,
+    "p99_ms": 11.209,
+    "mean_ms": 9.635
+  },
+  "gpu_time": {
+    "n": 3105,
+    "median_ms": 9.539,
+    "p95_ms": 10.424,
+    "p99_ms": 10.851,
+    "mean_ms": 9.635
+  },
+  "limitations": "Present intervals are not verified screen refresh rates. A stationary capture does not characterize walking or other scenes.",
+  "build": "v41 Shipping; stationary"
+}
