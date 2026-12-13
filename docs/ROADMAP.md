@@ -2,6 +2,8 @@
 
 No artificial deadlines. Limit active work to one vertical slice; do not start future milestones just because an agent can. All targets are proposals, not attained results. Current acceptance hardware is the EVO-2 only; RTX 5090 testing is deferred and cannot block a working M01.
 
+Across the existing milestones, pursue the highest practical photorealism with smooth gameplay: use rights-cleared scanned or photogrammetry assets, high-quality physical materials, regionally appropriate procedural vegetation and architecture, plausible light and atmosphere, natural motion, and realistic ocean/shallow-water transitions. Favor reusable systems that improve the world broadly and compare reproducible ground-level views with rights-cleared photographic references. Investigate established engine workflows first; measure visual results and local GPU cost, and label geographic or artistic approximations.
+
 ## M01 — Return to Kailua (v0.1–0.2)
 | Task | Implement | Evidence required |
 |---|---|---|
