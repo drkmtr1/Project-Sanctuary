@@ -1,0 +1,2 @@
+from pathlib import Path
+h=Path('scripts/compare_water_height.py').read_text(encoding='utf-8').split('execute("assert unreal.get_editor_subsystem')[0];exec(h.replace('RebuildCheck9','RebuildCheck35'));execute("import unreal;a=next(x for x in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors() if x.get_actor_label()=='Native ocean - provisional');m=a.get_water_body_component().get_water_material();print('VS_MAPPING_TEST',unreal.MaterialEditingLibrary.get_material_instance_static_switch_parameter_value(m,'Enable Water VS Mapping'))")
