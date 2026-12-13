@@ -61,3 +61,7 @@ An earlier procedural naupaka-like test was too stylized and is not shipped; see
 ### Provisional native-ocean seabed
 
 After acquiring the bounded local CUDEM window with `pipeline/acquire_cudem_bay.py`, run `.venv/Scripts/python pipeline/build_bay_depth_texture.py`, then `.venv/Scripts/python pipeline/build_cudem_seabed.py`. Export the resulting OBJ with Blender in background mode using `pipeline/export_noaa_preview_blender.py -- --seabed`; the normal Unreal rebuild imports the FBX. The generation scripts refuse to overwrite their existing outputs. This local dataset is not committed. Negative CUDEM elevations use local MSL and have not been transformed to the land DEM's NAVD88 datum; the seabed, coastline and water height are approximate.
+
+### Bounded shallow-water floor
+
+For the local preview, acquire the NOAA 10335 and CUDEM inputs plus the dated 2021 C-CAP water window, then run `.venv/Scripts/python pipeline/build_shallow_waterguided_trial.py --submerged-experiment`. Export the resulting OBJ with Blender in background mode using `pipeline/export_shallow_waterguided_trial_blender.py`. The normal Unreal rebuild imports the FBX. The scripts refuse to overwrite existing trial outputs. The output is a bounded artistic gap fill with a 20-cell seam taper and water-class-guided depth cap, not a surveyed shoreline or vertical datum transformation; input and output datasets stay local. C-CAP has restrictions on specified machine-learning uses; this rendering guide is not used for machine learning.

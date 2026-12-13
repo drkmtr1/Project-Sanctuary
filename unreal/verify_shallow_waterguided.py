@@ -3,7 +3,7 @@ from pathlib import Path
 import json,unreal
 root=Path(__file__).resolve().parents[1]
 project=Path(unreal.SystemLibrary.get_project_directory()).resolve()
-if not project.is_relative_to(root/'.local'):raise RuntimeError('Disposable only')
+if project!=(root/'unreal/Sanctuary').resolve() and not project.is_relative_to(root/'.local'):raise RuntimeError('Unexpected project')
 levels=unreal.get_editor_subsystem(unreal.LevelEditorSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem);result={}
 for name in ('L_BeachPreview','L_BeachMorning'):
  if not levels.load_level('/Game/GeneratedLocal/Maps/'+name):raise RuntimeError('Load failed')

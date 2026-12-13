@@ -1,0 +1,16 @@
+{
+  "L_BeachPreview": {
+    "mesh": "SM_ShallowWaterguidedTrial",
+    "collision": "BlockAll",
+    "old_collision_enabled": false,
+    "navigation_enabled": false,
+    "material": "M_Sand03_Approx"
+  },
+  "L_BeachMorning": {
+    "mesh": "SM_ShallowWaterguidedTrial",
+    "collision": "BlockAll",
+    "old_collision_enabled": false,
+    "navigation_enabled": false,
+    "material": "M_Sand03_Approx"
+  }
+}

@@ -21,3 +21,9 @@ This metadata-stripped 1920×1080 image is from a separately instrumented aligne
 ![Fine sand in the v41 main-project day scene](v41-fine-sand-day.jpg)
 
 This metadata-stripped image is an actual Unreal play-in-editor capture of the local main-project day scene, not a photograph or a capture of the packaged executable. The beach and provisional seabed use a lighter, finer-looking artistic treatment of Poly Haven Sand 03. The scene remains geographically and bathymetrically approximate; the source and attribution notes above apply.
+
+## V42 bounded shallow floor
+
+![Shallow water in the v42 main-project day scene](v42-shallow-water-day.jpg)
+
+This metadata-stripped image is an actual Unreal play-in-editor capture of the local main-project day scene, not a photograph or a packaged-executable capture. The bounded shallow floor uses NOAA 10335, NOAA CUDEM and a 2021 NOAA C-CAP water-class guide with artistic blending; source dates and vertical datums are not aligned, and it is not a surveyed shoreline. The source and attribution notes above apply.
