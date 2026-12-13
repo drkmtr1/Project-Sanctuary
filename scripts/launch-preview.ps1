@@ -2,12 +2,13 @@ param([switch]$Morning, [switch]$Previous, [switch]$Prior)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if ($Previous -and $Prior) { throw 'Choose only one fallback: -Previous or -Prior.' }
-$packageName = if ($Previous) { 'Win64-Shipping-v17' } elseif ($Prior) { 'Win64-Shipping-v41' } else { 'Win64-Shipping-v42' }
+$packageName = if ($Previous) { 'Win64-Shipping-v17' } elseif ($Prior) { 'Win64-Shipping-v42' } else { 'Win64-Shipping-v43' }
 $package = Join-Path $root (Join-Path 'artifacts' $packageName)
 $executable = Join-Path $package 'Sanctuary.exe'
 if (-not (Test-Path -LiteralPath $executable)) { throw "Missing local Shipping build: $executable" }
 Write-Host 'Prototype controls: WASD move, mouse look or arrow keys look, Left Shift toggle sprint, R reset, Escape pause/resume, Q quit, I controls and credits, L Lanikai viewpoint. (Arrow keys and Q apply to the current build.)'
 Write-Host 'The local terrain and water are provisional; missing data and datum differences remain.'
+Write-Host 'Top-left: local grid east/north meters and approximate grid heading (0=N, 90=E).'
 $configDir = Join-Path $env:LOCALAPPDATA 'Sanctuary\Saved\Config\Windows'
 $configFile = Join-Path $configDir 'Engine.ini'
 $section = '[/Script/EngineSettings.GameMapsSettings]'

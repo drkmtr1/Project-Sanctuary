@@ -27,3 +27,9 @@ This metadata-stripped image is an actual Unreal play-in-editor capture of the l
 ![Shallow water in the v42 main-project day scene](v42-shallow-water-day.jpg)
 
 This metadata-stripped image is an actual Unreal play-in-editor capture of the local main-project day scene, not a photograph or a packaged-executable capture. The bounded shallow floor uses NOAA 10335, NOAA CUDEM and a 2021 NOAA C-CAP water-class guide with artistic blending; source dates and vertical datums are not aligned, and it is not a surveyed shoreline. The source and attribution notes above apply.
+
+## V43 location and heading overlay
+
+![Local location and compass heading in the main-project test](v43-location-hud.jpg)
+
+This metadata-stripped image is a play-in-editor capture of the main project, not a packaged-executable capture. The on-screen values are approximate local grid coordinates and grid heading, not measured latitude/longitude or a calibrated true-north compass. The environment and attribution qualifications above apply.

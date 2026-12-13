@@ -1,0 +1,45 @@
+{
+  "views": [
+    {
+      "position_cm": [
+        119500.0,
+        39100.0,
+        188.5256818679068
+      ],
+      "yaw_degrees": -90.00000000000003,
+      "hud_class": "/Game/GeneratedLocal/UI/BP_SanctuaryLocationHUD.BP_SanctuaryLocationHUD_C",
+      "grounded": true
+    },
+    {
+      "position_cm": [
+        119500.0,
+        39100.0,
+        188.5256808060983
+      ],
+      "yaw_degrees": 2.139539162618949e-14,
+      "hud_class": "/Game/GeneratedLocal/UI/BP_SanctuaryLocationHUD.BP_SanctuaryLocationHUD_C",
+      "grounded": true
+    },
+    {
+      "position_cm": [
+        119500.0,
+        39100.0,
+        188.52567440058374
+      ],
+      "yaw_degrees": 90.00000000000006,
+      "hud_class": "/Game/GeneratedLocal/UI/BP_SanctuaryLocationHUD.BP_SanctuaryLocationHUD_C",
+      "grounded": true
+    },
+    {
+      "position_cm": [
+        119500.0,
+        39100.0,
+        188.52568621012372
+      ],
+      "yaw_degrees": -180.0,
+      "hud_class": "/Game/GeneratedLocal/UI/BP_SanctuaryLocationHUD.BP_SanctuaryLocationHUD_C",
+      "grounded": true
+    }
+  ],
+  "limitation": "PIE captures; visual reading and standalone packaging remain separate checks."
+}
