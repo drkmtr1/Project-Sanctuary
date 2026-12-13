@@ -1,0 +1,25 @@
+{
+  "activity": "automated-walk",
+  "frame_records": 6677,
+  "present_modes": [
+    "Composed: Flip",
+    "Hardware Composed: Independent Flip",
+    "Hardware: Independent Flip"
+  ],
+  "between_presents": {
+    "n": 6677,
+    "median_ms": 9.424,
+    "p95_ms": 11.018,
+    "p99_ms": 11.938,
+    "mean_ms": 9.585
+  },
+  "gpu_time": {
+    "n": 6677,
+    "median_ms": 9.372,
+    "p95_ms": 10.205,
+    "p99_ms": 10.568,
+    "mean_ms": 8.979
+  },
+  "limitations": "Present intervals are not verified screen refresh rates. An instrumented automated walk does not establish human input, a validated public route, other scenes, or continuous grounding.",
+  "build": "instrumented aligned-ocean sibling, not the packaged v40 executable"
+}

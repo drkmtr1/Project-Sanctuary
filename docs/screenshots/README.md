@@ -9,3 +9,9 @@ The view uses terrain derived from the [2022–2023 NOAA/USGS Hawaii lidar DEM](
 The environment uses [Poly Haven Sand 03 and other Poly Haven assets](https://polyhaven.com/license), the [Nature Palm Kit](https://3d.freegameui.net/en/models/nature-palm-kit) and [ambientCG Foam 001](https://ambientcg.com/view?id=Foam001), each offered under CC0. Unreal Engine and its rendered water and sky are subject to the applicable [Epic content terms](https://www.unrealengine.com/eula/content). The screenshot contains no audio or external reference photograph.
 
 Illustrative vegetation placement and park shading were informed by 2021 [NOAA C-CAP canopy data](https://ocmgeodatastor1.blob.core.windows.net/ccap/bulk_download/C-CAP_High-Resolution_Data/Initial_C-CAP_High-Resolution_Land_Cover_Layers/Canopy/Pacific/index.html) and park data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The NOAA dataset's stated restriction on specified machine-learning uses applies; this image documents a rendered scene and is not a land-cover dataset. See [prototype credits](../PROTOTYPE-CREDITS.md) and [data provenance](../DATA-SOURCES.md) for the complete asset list, qualifications and outstanding review for distribution of the underlying data or game.
+
+## Native ocean used by v40
+
+![Automated walk with the aligned native ocean](v40-native-ocean-walk.jpg)
+
+This metadata-stripped 1920×1080 image is from a separately instrumented aligned-ocean sibling at approximately five seconds into an automated walk. The native water and provisional CUDEM seabed were subsequently installed in the local v40 maps. It is not a capture of the packaged v40 executable, a reference photograph, a surveyed shoreline, or a measured tide. The seabed's local MSL has not been aligned to the land DEM's NAVD88 vertical datum. The source and attribution notes above apply.

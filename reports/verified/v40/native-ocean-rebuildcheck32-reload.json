@@ -1,0 +1,34 @@
+{
+  "L_BeachPreview": {
+    "zone_extent_cm": [
+      144000.0,
+      91200.0
+    ],
+    "wave_amplitudes_cm": [
+      4.0,
+      2.6875,
+      1.75,
+      1.1875
+    ],
+    "marker_count": 14,
+    "ocean_collision": "disabled",
+    "seabed_collision": "disabled",
+    "old_ocean_hidden": true
+  },
+  "L_BeachMorning": {
+    "zone_extent_cm": [
+      144000.0,
+      91200.0
+    ],
+    "wave_amplitudes_cm": [
+      4.0,
+      2.6875,
+      1.75,
+      1.1875
+    ],
+    "marker_count": 14,
+    "ocean_collision": "disabled",
+    "seabed_collision": "disabled",
+    "old_ocean_hidden": true
+  }
+}

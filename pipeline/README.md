@@ -57,3 +57,7 @@ The main maps now use the tested inset patch and conservative stitch. To regener
 `acquire_kailua_park.py` obtains one OSM park polygon (ODbL) and strips contributor metadata. `place_park_palms_experiment.py` produces deterministic illustrative candidates, several of which are used in the local prototype; the source cannot establish tree species or exact positions. Its path-free sampled walk input is `config/park_route_samples.json`. See rights and limitations in `docs/DATA-SOURCES.md`.
 
 An earlier procedural naupaka-like test was too stylized and is not shipped; see `docs/DATA-SOURCES.md`.
+
+### Provisional native-ocean seabed
+
+After acquiring the bounded local CUDEM window with `pipeline/acquire_cudem_bay.py`, run `.venv/Scripts/python pipeline/build_bay_depth_texture.py`, then `.venv/Scripts/python pipeline/build_cudem_seabed.py`. Export the resulting OBJ with Blender in background mode using `pipeline/export_noaa_preview_blender.py -- --seabed`; the normal Unreal rebuild imports the FBX. The generation scripts refuse to overwrite their existing outputs. This local dataset is not committed. Negative CUDEM elevations use local MSL and have not been transformed to the land DEM's NAVD88 datum; the seabed, coastline and water height are approximate.
