@@ -104,6 +104,11 @@ finish(sand)
 terrain = runpy.run_path(str(ROOT / 'unreal/create_terrain_material.py'))['create_terrain_material'](ROOT)
 terrain = runpy.run_path(str(ROOT / 'unreal/create_soft_canopy_material.py'))['create_soft_canopy_material'](ROOT)
 terrain = runpy.run_path(str(ROOT / 'unreal/create_park_lawn_material.py'))['create_park_lawn_material'](ROOT)
+refine_fine_sand = runpy.run_path(str(ROOT / 'unreal/refine_fine_sand.py'))['refine_fine_sand']
+for material, is_terrain in ((terrain, True), (sand, False)):
+    refine_fine_sand(material, is_terrain)
+    if not assets.save_loaded_asset(material, False):
+        raise RuntimeError('Could not save fine sand material')
 runpy.run_path(str(ROOT / 'unreal/create_island_tree_01.py'))
 runpy.run_path(str(ROOT / 'unreal/create_island_tree_02.py'))['create_island_tree_02'](ROOT)
 island_material = runpy.run_path(str(ROOT / 'unreal/create_island_material.py'))['create_island_material']()

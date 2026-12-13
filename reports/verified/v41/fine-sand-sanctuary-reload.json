@@ -1,0 +1,26 @@
+{
+  "terrain": {
+    "uv_per_cm": 0.00800000037997961,
+    "color_blend": 0.2800000011920929,
+    "normal_strength": 0.4000000059604645,
+    "color_texture": "sand_03_diff_2k",
+    "normal_texture": "sand_03_nor_dx_2k"
+  },
+  "seabed": {
+    "uv_per_cm": 0.00800000037997961,
+    "color_blend": 0.2800000011920929,
+    "normal_strength": 0.4000000059604645,
+    "color_texture": "sand_03_diff_2k",
+    "normal_texture": "sand_03_nor_dx_2k"
+  },
+  "maps": {
+    "L_BeachPreview": {
+      "shore_material": "/Game/GeneratedLocal/Materials/M_ParkLawn.M_ParkLawn",
+      "seabed_material": "/Game/GeneratedLocal/Materials/M_Sand03_Approx.M_Sand03_Approx"
+    },
+    "L_BeachMorning": {
+      "shore_material": "/Game/GeneratedLocal/Materials/M_ParkLawn.M_ParkLawn",
+      "seabed_material": "/Game/GeneratedLocal/Materials/M_Sand03_Approx.M_Sand03_Approx"
+    }
+  }
+}

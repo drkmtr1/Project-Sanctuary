@@ -15,3 +15,9 @@ Illustrative vegetation placement and park shading were informed by 2021 [NOAA C
 ![Automated walk with the aligned native ocean](v40-native-ocean-walk.jpg)
 
 This metadata-stripped 1920×1080 image is from a separately instrumented aligned-ocean sibling at approximately five seconds into an automated walk. The native water and provisional CUDEM seabed were subsequently installed in the local v40 maps. It is not a capture of the packaged v40 executable, a reference photograph, a surveyed shoreline, or a measured tide. The seabed's local MSL has not been aligned to the land DEM's NAVD88 vertical datum. The source and attribution notes above apply.
+
+## V41 fine-sand material
+
+![Fine sand in the v41 main-project day scene](v41-fine-sand-day.jpg)
+
+This metadata-stripped image is an actual Unreal play-in-editor capture of the local main-project day scene, not a photograph or a capture of the packaged executable. The beach and provisional seabed use a lighter, finer-looking artistic treatment of Poly Haven Sand 03. The scene remains geographically and bathymetrically approximate; the source and attribution notes above apply.

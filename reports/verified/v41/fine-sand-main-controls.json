@@ -1,0 +1,29 @@
+{
+  "samples": {
+    "start": {
+      "x": 19000.0,
+      "y": 0.0,
+      "z": 214.23544475754392,
+      "grounded": true
+    },
+    "W": {
+      "x": 19415.54721621921,
+      "y": 0.0,
+      "z": 187.72367124646757,
+      "grounded": true
+    },
+    "L": {
+      "x": 117323.0,
+      "y": 39530.0,
+      "z": 308.11267048134766,
+      "grounded": true
+    },
+    "R": {
+      "x": 19000.0,
+      "y": 0.0,
+      "z": 214.2354588278196,
+      "grounded": true
+    }
+  },
+  "limitations": "Synthetic inputs and sampled grounded states in PIE; not standalone or physical input."
+}
