@@ -3,7 +3,9 @@ from pathlib import Path
 import bpy
 import sys
 root=Path(__file__).resolve().parents[1]
-folder=root/('data/derived/noaa_10335_lanikai_shallow_floor_wide_ends_experiment' if '--wide-ends' in sys.argv else 'data/derived/noaa_10335_lanikai_shallow_floor_experiment')
+if '--supported-extension' in sys.argv: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_supported_extension_experiment'
+elif '--wide-ends' in sys.argv: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_wide_ends_experiment'
+else: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_experiment'
 source=folder/'lanikai_shallow_floor.obj';target=folder/'lanikai_shallow_floor.fbx'
 if not source.is_file() or target.exists():raise RuntimeError('Missing input or refusing to overwrite output')
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
