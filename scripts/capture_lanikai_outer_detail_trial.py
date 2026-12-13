@@ -1,5 +1,6 @@
 """Render unsaved outer-coast terrain plus supported floor in disposable PIE."""
 from pathlib import Path
+import os
 path=Path(__file__).with_name('capture_supported_floor_trial.py')
 source=path.read_text(encoding='utf-8')
 extra='''
@@ -25,4 +26,6 @@ execute(detail);time.sleep(5)
 '''
 source=source.replace('execute(code);time.sleep(5)', 'execute(code);time.sleep(5)\n'+extra)
 source=source.replace('-supported-outer','-outerdetail')
+if os.environ.get('SANCTUARY_TRACE_OUTER')=='1':
+ source=source.replace('TrialOuter_','TrialOuterProbe_').replace('Trial_SupportedExtendedFloor','Trial_SupportedProbeFloor').replace('-outerdetail','-outerprobe')
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
