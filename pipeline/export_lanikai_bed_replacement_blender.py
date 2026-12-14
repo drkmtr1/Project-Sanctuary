@@ -4,7 +4,7 @@ import bpy
 import sys
 
 root=Path(__file__).resolve().parents[1]
-folder=root/('data/derived/noaa_lanikai_route_bed_replacement_trial_multi_gap' if '--multi-gap' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial_seam_blend' if '--seam-blend' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial_clearance' if '--clearance' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial')
+folder=root/('data/derived/noaa_lanikai_route_bed_replacement_trial_expanded_gaps' if '--expanded-gaps' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial_multi_gap' if '--multi-gap' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial_seam_blend' if '--seam-blend' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial_clearance' if '--clearance' in sys.argv else 'data/derived/noaa_lanikai_route_bed_replacement_trial')
 for name in ('lanikai_route_replacement','lanikai_retained_bed'):
  source=folder/(name+'.obj');target=folder/(name+'.fbx')
  if not source.is_file() or target.exists():raise RuntimeError(f'Missing source or output exists: {name}')

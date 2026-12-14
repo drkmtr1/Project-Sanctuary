@@ -13,11 +13,12 @@ retained=assets.load_asset('/Game/GeneratedLocal/NOAA/Trial_LanikaiRetainedBedCl
 if not retained or not replacement:raise RuntimeError('Import trial first using compare_lanikai_bed_replacement.py --clearance')
 bed.static_mesh_component.set_static_mesh(retained);bed.static_mesh_component.set_material(0,material)
 a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.set_actor_label('Temporary Lanikai bed replacement');c=a.static_mesh_component;c.set_static_mesh(replacement);c.set_material(0,material);c.set_collision_profile_name('BlockAll')
-'''.replace('Trial_LanikaiRetainedBedClearance','Trial_LanikaiRetainedBedSeam' if '--seam-blend' in sys.argv else 'Trial_LanikaiRetainedBedClearance').replace('Trial_LanikaiBedReplacementClearance','Trial_LanikaiBedReplacementSeam' if '--seam-blend' in sys.argv else 'Trial_LanikaiBedReplacementClearance'));time.sleep(5)
+'''.replace('Trial_LanikaiRetainedBedClearance','Trial_LanikaiRetainedBedMulti' if '--multi-gap' in sys.argv else 'Trial_LanikaiRetainedBedSeam' if '--seam-blend' in sys.argv else 'Trial_LanikaiRetainedBedClearance').replace('Trial_LanikaiBedReplacementClearance','Trial_LanikaiBedReplacementMulti' if '--multi-gap' in sys.argv else 'Trial_LanikaiBedReplacementSeam' if '--seam-blend' in sys.argv else 'Trial_LanikaiBedReplacementClearance'));time.sleep(5)
 execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()');time.sleep(9)
 try:
  execute("unreal._lanikai_shadow_quality=unreal.SystemLibrary.get_console_variable_int_value('r.ShadowQuality')")
- execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector(117323,37500,500),False,True);pc=unreal.GameplayStatics.get_player_controller(w,0);pc.set_control_rotation(unreal.Rotator(pitch=-20,yaw=0,roll=0))");time.sleep(5)
+ position=(121300,41500,500) if '--east-gap' in sys.argv else (117323,37500,500)
+ execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();p=unreal.GameplayStatics.get_player_character(w,0);p.set_actor_location(unreal.Vector("+','.join(map(str,position))+"),False,True);pc=unreal.GameplayStatics.get_player_controller(w,0);pc.set_control_rotation(unreal.Rotator(pitch=-20,yaw=0,roll=0))");time.sleep(5)
  execute('''import unreal,json
 w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();pc=unreal.GameplayStatics.get_player_controller(w,0);width,height=pc.get_viewport_size();rows=[]
 for u in (.615,.620,.625,.630,.635,.640,.645,.650,.655,.660):
@@ -32,6 +33,7 @@ open(OUT,'w').write(json.dumps({'rays':rows,'limitation':'Visibility rays omit n
   else:execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();a=next(a for a in unreal.GameplayStatics.get_all_actors_of_class(w,unreal.Actor) if a.get_actor_label()=='SM_Lanikai_1m_Provisional');a.static_mesh_component.set_cast_shadow(False)")
   time.sleep(4)
   r=call('SceneCaptureToolset.SceneCaptureToolset','CaptureGameViewport',{'world':{'refPath':f'/Game/GeneratedLocal/Maps/UEDPIE_0_{level}.{level}'},'maxResolution':1280});images=[x for x in r['result']['content'] if x.get('type')=='image'];assert len(images)==1
-  (ROOT/f'reports/local/lanikai-line-{level}-{tag}.png').write_bytes(base64.b64decode(images[0]['data']));print('CAPTURED',tag,flush=True)
+  prefix='lanikai-east-line' if '--east-gap' in sys.argv else 'lanikai-line'
+  (ROOT/f'reports/local/{prefix}-{level}-{tag}.png').write_bytes(base64.b64decode(images[0]['data']));print('CAPTURED',tag,flush=True)
 finally:
  execute("w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world();unreal.SystemLibrary.execute_console_command(w,'r.Water.OverrideWavesTime -1');unreal.SystemLibrary.execute_console_command(w,'r.Water.SingleLayer 1');unreal.SystemLibrary.execute_console_command(w,'r.ShadowQuality '+str(unreal._lanikai_shadow_quality));unreal.SystemLibrary.execute_console_command(w,'viewmode lit');unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_end_play()")

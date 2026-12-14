@@ -13,6 +13,7 @@ import numpy as np
 import shapely
 
 import build_e462_far_toe_collision_experiment as coast
+from build_v44_shoreline_gate import SOURCES as V44_SURFACES
 
 
 TRIAL_NAME = 'noaa_lanikai_route_bed_replacement_trial'
@@ -26,6 +27,15 @@ LAND = [coast.DERIVED / source for source in (
 BOUNDS = ([1140, -409], [1210, -337])
 SEAM_BLEND_BOUNDS = ([1120, -435], [1240, -305])
 MULTI_GAP_BOUNDS = ([1090, -465], [1270, -305])
+EXPANDED_GAP_BOUNDS = ([900, -650], [1400, -200])
+V46_SURFACES = V44_SURFACES | {
+    'SM_Shore_1m_Provisional': 'noaa_10335_e121_joined_shallow_trial/shore_1m.obj',
+    'Shallow waterguided trial': 'noaa_10335_e121_joined_shallow_trial/shore_gap_waterguided_trial.obj',
+    'SM_Lanikai_1m_Provisional': 'noaa_10335_lanikai_experiment/lanikai_1m_inset.obj',
+    'SM_Lanikai_Stitch_Provisional': 'noaa_10335_lanikai_experiment/lanikai_stitch.obj',
+    'SM_Lanikai_Corner_Provisional': 'noaa_10335_lanikai_corner_experiment/shore_corner_triangles.obj',
+    'Mokulua CUDEM - provisional MSL datum': 'noaa_cudem_9428/mokulua_land.obj',
+}
 GAP_SEED = (1173.23, -373.0)
 PRECISION_M = 0.000001
 TOLERANCE_M = 0.002
@@ -195,6 +205,67 @@ def save_mesh(path, xyz, faces):
             obj.write(f'f {a} {b} {c}\n')
 
 
+def project_land_profile(points, seam, seam_delta):
+    """Project to the land edge in batches sized by the edge count."""
+    batch_size = max(1, 200_000 // len(seam))
+    nearest_distance = np.empty(len(points))
+    nearest_height = np.empty(len(points))
+    correction = np.empty(len(points))
+    for start in range(0, len(points), batch_size):
+        batch = slice(start, start + batch_size)
+        distances, offsets = coast.project_to_edges(points[batch], seam_delta)
+        _, heights = coast.project_to_edges(points[batch], seam)
+        closest = distances.argmin(axis=1)
+        row = np.arange(len(closest))
+        nearest_distance[batch] = distances[row, closest]
+        nearest_height[batch] = heights[row, closest]
+        weights = np.exp(-(distances - nearest_distance[batch, None]) / 0.35)
+        correction[batch] = (weights * offsets).sum(axis=1) / weights.sum(axis=1)
+    return nearest_distance, nearest_height, correction
+
+
+def face_normals(points, z, faces):
+    a, b, c = np.column_stack((points, z))[faces].transpose(1, 0, 2)
+    return np.cross(b - a, c - a)
+
+
+def relax_interior_grades(points, z, faces, fixed):
+    """Smooth only the neighbors of steep faces while holding the whole rim."""
+    def steep_faces(normals):
+        # Reserve a small margin for the OBJ's quantized vertex heights.
+        return np.linalg.norm(normals[:, :2], axis=1) > (MAX_GRADE - 0.0005) * np.abs(normals[:, 2])
+
+    initial = steep_faces(face_normals(points, z, faces))
+    if not initial.any():
+        return z, {'interior_faces_over_grade_guard_before_relaxation': 0}
+
+    edges = np.unique(np.sort(np.concatenate([
+        faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [0, 2]],
+    ]), axis=1), axis=0)
+    starts, ends = np.vstack((edges, edges[:, ::-1])).T
+    weights = 1 / np.linalg.norm(points[starts] - points[ends], axis=1)
+    totals = np.bincount(starts, weights=weights, minlength=len(z))
+    local = np.zeros(len(z), dtype=bool)
+    local[faces[initial]] = True
+    for _ in range(3):
+        local[starts[local[ends]]] = True
+    editable = local & ~fixed
+    adjusted = z.copy()
+    limit = 0.25
+    for _ in range(24):
+        means = np.bincount(starts, weights=weights * adjusted[ends], minlength=len(z)) / totals
+        adjusted[editable] = np.clip((adjusted[editable] + means[editable]) / 2,
+                                     z[editable] - limit, z[editable] + limit)
+        if not steep_faces(face_normals(points, adjusted, faces)).any():
+            break
+    delta = np.abs(adjusted - z)
+    return adjusted, {
+        'interior_faces_over_grade_guard_before_relaxation': int(initial.sum()),
+        'interior_vertices_adjusted': int(np.count_nonzero(delta > 1e-6)),
+        'interior_max_vertical_adjustment_m': float(delta.max()),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     variants = parser.add_mutually_exclusive_group()
@@ -204,10 +275,15 @@ def main():
                           help='Clip to land and match a wider stretch of shoreline around the opening.')
     variants.add_argument('--multi-gap', action='store_true',
                           help='Find and blend closed land-to-bed openings in the wider Lanikai window.')
+    variants.add_argument('--expanded-gaps', action='store_true',
+                          help='Use the wider v46 source window to resolve previously cropped openings.')
     args = parser.parse_args()
-    clip_land = args.seam_blend or args.multi_gap
+    multi_gap = args.multi_gap or args.expanded_gaps
+    clip_land = args.seam_blend or multi_gap
     suffix, bounds = '', BOUNDS
-    if args.multi_gap:
+    if args.expanded_gaps:
+        suffix, bounds = '_expanded_gaps', EXPANDED_GAP_BOUNDS
+    elif args.multi_gap:
         suffix, bounds = '_multi_gap', MULTI_GAP_BOUNDS
     elif args.seam_blend:
         suffix, bounds = '_seam_blend', SEAM_BLEND_BOUNDS
@@ -218,7 +294,7 @@ def main():
         raise FileExistsError(f'Refusing to overwrite {output}')
 
     pin_radius = SHORE_PIN_RADIUS_M if clip_land else 2 * PRECISION_M
-    if args.multi_gap:
+    if multi_gap:
         # A sampled point on a clipped grid edge can be within the audit radius
         # while one of the edge vertices is just outside it.
         pin_radius += 1.5
@@ -228,7 +304,9 @@ def main():
     corners, source_height, missing_source_nodes = coast.supported_cells()
     cells = shapely.box(*corners.T, *(corners + 1).T)
     support = shapely.union_all(cells, grid_size=PRECISION_M)
-    ground = coast.local_faces(LAND, 10)
+    ground_sources = ([coast.DERIVED / path for path in V46_SURFACES.values()
+                       if coast.DERIVED / path != coast.BED] if args.expanded_gaps else LAND)
+    ground = coast.local_faces(ground_sources, 10)
     ground_footprint = shapely.union_all(shapely.polygons(ground[:, :, :2]), grid_size=PRECISION_M)
     bed_xyz, bed_faces = coast.read_mesh(coast.BED)
     bed_triangles = bed_xyz[bed_faces]
@@ -237,7 +315,7 @@ def main():
     bed_footprint = shapely.union_all(bed_shapes[nearby], grid_size=PRECISION_M)
     covered = shapely.union(ground_footprint, bed_footprint, grid_size=PRECISION_M)
     gaps = shapely.difference(support, covered, grid_size=PRECISION_M)
-    if args.multi_gap:
+    if multi_gap:
         gap, gap_records = select_closed_gaps(gaps, support, ground_footprint, bed_footprint, bed_shapes, blend_radius)
     else:
         gap, = [part for part in coast.polygonal(gaps) if part.covers(shapely.Point(GAP_SEED))]
@@ -269,17 +347,11 @@ def main():
     old_rim = old_rim[shapely.distance(shapely.linestrings(old_rim[:, :, :2]), gap)
                       <= blend_radius + 14]
     baseline = coast.make_bed_profile(bed, old_rim, source_height)
-    bed_height = baseline(points)[0]
+    bed_height = np.concatenate([baseline(batch)[0] for batch in np.array_split(
+        points, max(1, (len(points) + 2047) // 2048))])
     seam_bed_height = baseline(seam[:, :, :2].reshape(-1, 2))[0].reshape(-1, 2)
     seam_delta = np.dstack((seam[:, :, :2], seam[:, :, 2] - seam_bed_height))
-    distances, offsets = coast.project_to_edges(points, seam_delta)
-    _, land_height = coast.project_to_edges(points, seam)
-    row = np.arange(len(points))
-    closest = distances.argmin(axis=1)
-    land_distance = distances[row, closest]
-    land_z = land_height[row, closest]
-    weights = np.exp(-(distances - land_distance[:, None]) / 0.35)
-    correction = (weights * offsets).sum(axis=1) / weights.sum(axis=1)
+    land_distance, land_z, correction = project_land_profile(points, seam, seam_delta)
     pin_land = (land_distance <= 2 * PRECISION_M) & (nearest_gap <= pin_radius)
     pin_bed = shapely.distance(samples, retained_rim) <= PRECISION_M * 2
     if pin_land.sum() < 2 or pin_bed.sum() < 2 or np.any(pin_land & pin_bed):
@@ -302,9 +374,12 @@ def main():
     if not np.isfinite(z).all():
         raise RuntimeError('Missing finite source elevations')
 
+    relaxation = {}
+    if args.expanded_gaps:
+        fixed = shapely.distance(samples, footprint.boundary) <= PRECISION_M * 2
+        z, relaxation = relax_interior_grades(points, z, faces, fixed | pin_land | pin_bed)
     xyz = np.column_stack((points, np.round(z, 6)))
-    a, b, c = xyz[faces].transpose(1, 0, 2)
-    normals = np.cross(b - a, c - a)
+    normals = face_normals(points, xyz[:, 2], faces)
     if np.any(np.abs(normals[:, 2]) < 1e-10):
         raise RuntimeError('Degenerate face in the replacement')
     grade = np.linalg.norm(normals[:, :2], axis=1) / np.abs(normals[:, 2])
@@ -333,7 +408,7 @@ def main():
     min_altitude = float((np.linalg.norm(normals, axis=1) / edge_lengths.max(axis=1)).min())
 
     result = {
-        'gap_seed_east_north_m': None if args.multi_gap else GAP_SEED,
+        'gap_seed_east_north_m': None if multi_gap else GAP_SEED,
         'gap_area_m2': gap.area,
         'replacement_area_m2': replacement.area,
         'removed_bed_area_m2': removed_bed.area,
@@ -362,11 +437,14 @@ def main():
         result.update({'pin_radius_m': pin_radius, 'feather_distance_m': SHORE_FEATHER_M,
                        'replacement_land_overlap_m2': overlap})
         result.update(audit_land_seam(footprint, ground_footprint, ground, xyz[faces], baseline, gap))
-    if args.multi_gap:
+    if multi_gap:
+        result['scan_bounds_east_north_m'] = [*(coast.ORIGIN + coast.LO), *(coast.ORIGIN + coast.HI)]
+        result['land_mesh_sources'] = [path.relative_to(coast.DERIVED).as_posix() for path in ground_sources]
         result['components'] = gap_records
         updated_coverage = shapely.union_all([ground_footprint, retained_near, replacement], grid_size=PRECISION_M)
         result.update(audit_replacement_coverage(support, covered, updated_coverage, gap))
         result.update(audit_retained_seam(retained_rim, bed_triangles[nearby & ~cut], xyz[faces]))
+    result.update(relaxation)
     output.mkdir()
     save_mesh(output / 'lanikai_route_replacement.obj', xyz, faces)
     save_mesh(output / 'lanikai_retained_bed.obj', bed_xyz, bed_faces[~cut])

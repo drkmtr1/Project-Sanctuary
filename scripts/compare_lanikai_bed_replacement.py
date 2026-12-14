@@ -40,6 +40,11 @@ if '--multi-gap' in sys.argv:
  source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedMulti').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementMulti')
  source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-multi'")
  source=source.replace("('shore',117323,39530,500,4.79,-15)","('shore',117323,39530,500,4.79,-15),('west-gap',114800,37500,500,0,-20),('east-gap',121300,41500,500,0,-20)")
+if '--expanded-gaps' in sys.argv:
+ source=source.replace('noaa_lanikai_route_bed_replacement_trial', 'noaa_lanikai_route_bed_replacement_trial_expanded_gaps')
+ source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedExpanded').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementExpanded')
+ source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-expanded'")
+ source=source.replace("('shore',117323,39530,500,4.79,-15)","('shore',117323,39530,500,4.79,-15),('west-open',111000,37000,500,0,-20),('east-open',127500,51000,500,0,-20)")
 if '--reuse' in sys.argv:
  start=source.index("  execute(\"\"\"import unreal")
  end=source.index("  time.sleep(5)",start)
@@ -52,5 +57,6 @@ bed.static_mesh_component.set_static_mesh(retained);bed.static_mesh_component.se
 a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.set_actor_label('Temporary Lanikai bed replacement');c=a.static_mesh_component;c.set_static_mesh(replacement);c.set_material(0,material);c.set_collision_profile_name('BlockAll')
 """)
 '''
+ if '--expanded-gaps' in sys.argv:code=code.replace('Trial_LanikaiRetainedBedMulti','Trial_LanikaiRetainedBedExpanded').replace('Trial_LanikaiBedReplacementMulti','Trial_LanikaiBedReplacementExpanded')
  source=source[:start]+code+source[end:]
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
