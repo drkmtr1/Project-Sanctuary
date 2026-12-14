@@ -1,0 +1,34 @@
+"""Compare an unsaved Lanikai bed replacement in the guarded disposable map."""
+from pathlib import Path
+import sys
+
+path=Path(__file__).with_name('compare_shared_shore.py')
+source=path.read_text(encoding='utf-8')
+source=source.replace("views=[('owner176'", "views=[('owner176'",1)
+start=source.index('views=[');end=source.index('\nexecute(',start)
+source=source[:start]+"views=[('route',117323,37500,500,0,-20),('shore',117323,39530,500,4.79,-15)]"+source[end:]
+start=source.index(" if tag=='trial':");end=source.index(" execute('unreal.get_editor_subsystem",start)
+source=source[:start]+''' if tag=='trial':
+  execute("""import unreal
+from pathlib import Path
+assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+bed=next(a for a in actors.get_all_level_actors() if a.get_actor_label()=='CUDEM seabed - provisional');material=bed.static_mesh_component.get_material(0)
+for name,filename in [('Trial_LanikaiRetainedBed','lanikai_retained_bed.fbx'),('Trial_LanikaiBedReplacement','lanikai_route_replacement.fbx')]:
+ path='/Game/GeneratedLocal/NOAA/'+name
+ if assets.does_asset_exist(path):raise RuntimeError('Trial asset exists')
+ task=unreal.AssetImportTask();task.filename=str(Path(ROOT)/'data/derived/noaa_lanikai_route_bed_replacement_trial'/filename);task.destination_path='/Game/GeneratedLocal/NOAA';task.destination_name=name;task.automated=True;task.save=False
+ opt=unreal.FbxImportUI();opt.import_materials=False;opt.import_textures=False;opt.static_mesh_import_data.auto_generate_collision=False;task.options=opt;unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task]);mesh=assets.load_asset(path)
+ if not mesh:raise RuntimeError('Import failed '+name)
+ if name=='Trial_LanikaiRetainedBed':bed.static_mesh_component.set_static_mesh(mesh);bed.static_mesh_component.set_material(0,material)
+ else:
+  mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag',unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+  a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.set_actor_label('Temporary Lanikai bed replacement');c=a.static_mesh_component;c.set_static_mesh(mesh);c.set_material(0,material);c.set_collision_profile_name('BlockAll')
+""".replace('ROOT',repr(str(ROOT))))
+  time.sleep(5)
+'''+source[end:]
+source=source.replace("prefix='shared-all' if all_groups else 'shared-shore'", "prefix='lanikai-bed-replacement'")
+if '--clearance' in sys.argv:
+ source=source.replace('noaa_lanikai_route_bed_replacement_trial', 'noaa_lanikai_route_bed_replacement_trial_clearance')
+ source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedClearance').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementClearance')
+ source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-clearance'")
+exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
