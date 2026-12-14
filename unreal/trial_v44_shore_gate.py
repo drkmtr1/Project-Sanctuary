@@ -5,6 +5,8 @@ No production assets are edited or saved. Visual diagnostic, not a final shader.
 from pathlib import Path
 import unreal
 root=Path(__file__).resolve().parents[1]
+variant=globals().get('SHORE_GATE_VARIANT','v44')
+if variant not in ('v44','v46','v46coast'):raise RuntimeError('Unexpected shoreline gate version')
 if Path(unreal.SystemLibrary.get_project_directory()).resolve()!=(root/'.local/ProductionCheckE462').resolve():raise RuntimeError('Disposable copy required')
 assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem);lib=unreal.MaterialEditingLibrary
 ocean=next(a for a in actors.get_all_level_actors() if a.get_actor_label()=='Native ocean - provisional');body=ocean.get_water_body_component();src=body.get_water_material()
@@ -14,7 +16,7 @@ parent=src.get_editor_property('parent');base=parent.get_editor_property('parent
 mat=assets.duplicate_asset(base.get_path_name().split('.')[0],paths[0]);mid=assets.duplicate_asset(parent.get_path_name().split('.')[0],paths[1]);inst=assets.duplicate_asset(src.get_path_name().split('.')[0],paths[2])
 if not all((mat,mid,inst)):raise RuntimeError('Material duplicate failed')
 mid.set_editor_property('parent',mat);inst.set_editor_property('parent',mid)
-t=unreal.AssetImportTask();t.filename=str(root/'data/derived/v44_shoreline_gate_experiment/v44_shoreline_gate.png');t.destination_path='/Game/GeneratedLocal/NOAA';t.destination_name='T_V44ShoreGateTest';t.automated=True;t.save=False;unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t]);tex=assets.load_asset(paths[3])
+t=unreal.AssetImportTask();t.filename=str(root/f'data/derived/{variant}_shoreline_gate_experiment/{variant}_shoreline_gate.png');t.destination_path='/Game/GeneratedLocal/NOAA';t.destination_name='T_V44ShoreGateTest';t.automated=True;t.save=False;unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t]);tex=assets.load_asset(paths[3])
 if not tex:raise RuntimeError('Texture import failed')
 tex.set_editor_property('srgb',False);tex.set_editor_property('address_x',unreal.TextureAddress.TA_CLAMP);tex.set_editor_property('address_y',unreal.TextureAddress.TA_CLAMP)
 def node(cls,x,y):
@@ -26,7 +28,8 @@ def link(a,out,b,inp):
 old=lib.get_material_property_input_node(mat,unreal.MaterialProperty.MP_MATERIAL_ATTRIBUTES)
 if not old:raise RuntimeError('Missing ocean material attributes')
 wp=node(unreal.MaterialExpressionWorldPosition,-2200,3000);axes=[]
-for row,(axis,offset,span) in enumerate((('r',25600.,102400.),('g',26200.,51200.))):
+mapping=(('r',25600.,204800.),('g',51200.,153600.)) if variant=='v46coast' else (('r',25600.,102400.),('g',26200.,51200.))
+for row,(axis,offset,span) in enumerate(mapping):
  mask=node(unreal.MaterialExpressionComponentMask,-2000,3000+row*180)
  for k in ('r','g','b','a'):mask.set_editor_property(k,k==axis)
  link(wp,'',mask,'');add=node(unreal.MaterialExpressionAdd,-1800,3000+row*180);add.set_editor_property('const_b',offset);link(mask,'',add,'A');div=node(unreal.MaterialExpressionDivide,-1600,3000+row*180);div.set_editor_property('const_b',span);link(add,'',div,'A');axes.append(div)

@@ -121,12 +121,23 @@ def png_bytes(pixels):
             + chunk(b"IDAT", zlib.compress(raw, level=6)) + chunk(b"IEND", b""))
 
 
-def build(output):
+def build(output, version='v44'):
     west, south, east, north = BOUNDS
     size = (round((north - south) / CELL_M), round((east - west) / CELL_M))
     height = np.full(size, -np.inf)
     sources = {}
-    for label, relative in SOURCES.items():
+    source_map = SOURCES.copy()
+    if version in ('v46','v46coast'):
+        source_map['SM_Shore_1m_Provisional'] = 'noaa_10335_e121_joined_shallow_trial/shore_1m.obj'
+        source_map['Shallow waterguided trial'] = 'noaa_10335_e121_joined_shallow_trial/shore_gap_waterguided_trial.obj'
+    if version == 'v46coast':
+        source_map.update({
+            'SM_Lanikai_1m_Provisional': 'noaa_10335_lanikai_experiment/lanikai_1m_inset.obj',
+            'SM_Lanikai_Stitch_Provisional': 'noaa_10335_lanikai_experiment/lanikai_stitch.obj',
+            'SM_Lanikai_Corner_Provisional': 'noaa_10335_lanikai_corner_experiment/shore_corner_triangles.obj',
+            'Mokulua CUDEM - provisional MSL datum': 'noaa_cudem_9428/mokulua_land.obj',
+        })
+    for label, relative in source_map.items():
         path = DERIVED / relative
         vertices, faces = read_mesh(path)
         count = rasterize_top(height, vertices, faces)
@@ -141,7 +152,8 @@ def build(output):
         "bounds_east_north_m": BOUNDS,
         "texture_width_height": size[::-1],
         "texel_spacing_m": CELL_M,
-        "v44_still_water_height_cm": WATER_Z_M * 100,
+        "source_version": version,
+        "still_water_height_cm": WATER_Z_M * 100,
         "unreal_uv_offset_cm": [-west * 100, north * 100],
         "unreal_uv_span_cm": [(east - west) * 100, (north - south) * 100],
         "import": "Linear RGB with sRGB off, trilinear clamp and Masks compression, or uncompressed for reference.",
@@ -152,16 +164,20 @@ def build(output):
         "audit": {"dry_texels": int(dry.sum()), "wet_texels": int(wet.sum()),
                   "missing_texels": int(dry.size - dry.sum() - wet.sum()),
                   "nonzero_gate_texels": int(np.count_nonzero(red)), "coast_edge_samples": coast_count},
-        "limitations": "Derived from known v44 mesh sources at origin with east-to-X and north-to-negative-Y. "
+        "limitations": f"Derived from known {version} mesh sources at origin with east-to-X and north-to-negative-Y. "
                        "Static artistic water height, 0.5 m sampling, no wave simulation, engine capture or surveyed position.",
     }
     output.mkdir(parents=True, exist_ok=False)
-    (output / "v44_shoreline_gate.png").write_bytes(png_bytes(pixels))
-    (output / "v44_shoreline_gate.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (output / f"{version}_shoreline_gate.png").write_bytes(png_bytes(pixels))
+    (output / f"{version}_shoreline_gate.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest["audit"], indent=2))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DERIVED / "v44_shoreline_gate_experiment")
-    build(parser.parse_args().output)
+    parser.add_argument("--version", choices=('v44','v46','v46coast'), default='v44')
+    args=parser.parse_args()
+    if args.version=='v46coast':
+        BOUNDS=(-256.0,-1024.0,1792.0,512.0)
+    build(args.output,args.version)
