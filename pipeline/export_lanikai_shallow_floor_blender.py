@@ -3,10 +3,12 @@ from pathlib import Path
 import bpy
 import sys
 root=Path(__file__).resolve().parents[1]
-if '--supported-extension' in sys.argv: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_supported_extension_experiment'
+if '--route-collision' in sys.argv: folder=root/'data/derived/noaa_10335_lanikai_route_collision_only_trial'
+elif '--supported-extension' in sys.argv: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_supported_extension_experiment'
 elif '--wide-ends' in sys.argv: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_wide_ends_experiment'
 else: folder=root/'data/derived/noaa_10335_lanikai_shallow_floor_experiment'
-source=folder/'lanikai_shallow_floor.obj';target=folder/'lanikai_shallow_floor.fbx'
+name='lanikai_route_floor_collision' if '--route-collision' in sys.argv else 'lanikai_shallow_floor'
+source=folder/(name+'.obj');target=folder/(name+'.fbx')
 if not source.is_file() or target.exists():raise RuntimeError('Missing input or refusing to overwrite output')
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 bpy.ops.wm.obj_import(filepath=str(source),forward_axis='Y',up_axis='Z')
