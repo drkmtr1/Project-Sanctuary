@@ -2,7 +2,7 @@ param([switch]$Morning, [switch]$Previous, [switch]$Prior)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if ($Previous -and $Prior) { throw 'Choose only one fallback: -Previous or -Prior.' }
-$packageName = if ($Previous) { 'Win64-Shipping-v17' } elseif ($Prior) { 'Win64-Shipping-v43' } else { 'Win64-Shipping-v44' }
+$packageName = if ($Previous) { 'Win64-Shipping-v17' } elseif ($Prior) { 'Win64-Shipping-v44' } else { 'Win64-Shipping-v45' }
 $package = Join-Path $root (Join-Path 'artifacts' $packageName)
 $executable = Join-Path $package 'Sanctuary.exe'
 if (-not (Test-Path -LiteralPath $executable)) { throw "Missing local Shipping build: $executable" }

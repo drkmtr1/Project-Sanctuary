@@ -30,7 +30,9 @@ def create_native_ocean(root, import_file, seabed=None):
     for i in range(4):spline.set_spline_point_type(i,unreal.SplinePointType.LINEAR,False)
     spline.set_closed_loop(True,True);spline.k2_synchronize_and_broadcast_data_change()
     waves=unreal.GerstnerWaterWaves(outer=ocean);generator=unreal.GerstnerWaterWaveGeneratorSimple(outer=waves)
-    for key,value in [('num_waves',4),('min_wavelength',500.),('max_wavelength',1800.),('min_amplitude',1.),('max_amplitude',4.)]:generator.set_editor_property(key,value)
+    # Keep horizontal displacement proportionate to these small vertical waves.
+    # Larger default steepness produced intermittent flipped-looking shore patches.
+    for key,value in [('num_waves',4),('min_wavelength',500.),('max_wavelength',1800.),('min_amplitude',1.),('max_amplitude',4.),('small_wave_steepness',0.05),('large_wave_steepness',0.05)]:generator.set_editor_property(key,value)
     waves.set_editor_property('gerstner_wave_generator',generator);ocean.set_water_waves(waves)
     amplitudes=[w.get_editor_property('amplitude') for w in waves.get_editor_property('gerstner_waves')]
     if len(amplitudes)!=4 or max(amplitudes)>4.01:raise RuntimeError('Native wave generator did not update')
