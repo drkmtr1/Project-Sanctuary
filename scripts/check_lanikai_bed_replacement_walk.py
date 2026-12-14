@@ -20,5 +20,9 @@ source=source.replace("'reports/local/shared-baseline-walk.json' if baseline", "
 if '--seam-blend' in sys.argv:
  source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedSeam').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementSeam')
  source=source.replace('lanikai-bed-replacement-walk.json','lanikai-bed-seam-walk.json')
+if '--multi-gap' in sys.argv:
+ source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedMulti').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementMulti')
+ source=source.replace('lanikai-bed-replacement-walk.json','lanikai-bed-multi-walk.json')
+ source=source.replace("[('west',117023,39530,0,-1),('center',117323,39530,0,-1),('east',117623,39530,0,-1)]", "[('west',117023,39530,0,-1),('center',117323,39530,0,-1),('east',117623,39530,0,-1),('west-gap',114800,37500,0,-1),('east-gap',121300,41500,0,-1)]")
 sys.argv=[str(path),'--all-groups','--baseline','--lanikai-only']
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})

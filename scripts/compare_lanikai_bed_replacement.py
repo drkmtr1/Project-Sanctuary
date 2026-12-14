@@ -35,4 +35,22 @@ if '--seam-blend' in sys.argv:
  source=source.replace('noaa_lanikai_route_bed_replacement_trial', 'noaa_lanikai_route_bed_replacement_trial_seam_blend')
  source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedSeam').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementSeam')
  source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-seam'")
+if '--multi-gap' in sys.argv:
+ source=source.replace('noaa_lanikai_route_bed_replacement_trial', 'noaa_lanikai_route_bed_replacement_trial_multi_gap')
+ source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedMulti').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementMulti')
+ source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-multi'")
+ source=source.replace("('shore',117323,39530,500,4.79,-15)","('shore',117323,39530,500,4.79,-15),('west-gap',114800,37500,500,0,-20),('east-gap',121300,41500,500,0,-20)")
+if '--reuse' in sys.argv:
+ start=source.index("  execute(\"\"\"import unreal")
+ end=source.index("  time.sleep(5)",start)
+ code='''  execute("""import unreal
+assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+bed=next(a for a in actors.get_all_level_actors() if a.get_actor_label()=='CUDEM seabed - provisional');material=bed.static_mesh_component.get_material(0)
+retained=assets.load_asset('/Game/GeneratedLocal/NOAA/Trial_LanikaiRetainedBedMulti');replacement=assets.load_asset('/Game/GeneratedLocal/NOAA/Trial_LanikaiBedReplacementMulti')
+if not retained or not replacement:raise RuntimeError('Import multi-gap meshes first')
+bed.static_mesh_component.set_static_mesh(retained);bed.static_mesh_component.set_material(0,material)
+a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.set_actor_label('Temporary Lanikai bed replacement');c=a.static_mesh_component;c.set_static_mesh(replacement);c.set_material(0,material);c.set_collision_profile_name('BlockAll')
+""")
+'''
+ source=source[:start]+code+source[end:]
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})

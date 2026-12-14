@@ -1,4 +1,4 @@
-"""Replace the shallow bed at a source-supported Lanikai gap.
+"""Replace the shallow bed at source-supported Lanikai openings.
 
 The filled gap and reshaped part of the bed form one rendered and colliding
 surface. Complete coarse faces are removed from the original bed and the
@@ -25,12 +25,15 @@ LAND = [coast.DERIVED / source for source in (
 )]
 BOUNDS = ([1140, -409], [1210, -337])
 SEAM_BLEND_BOUNDS = ([1120, -435], [1240, -305])
+MULTI_GAP_BOUNDS = ([1090, -465], [1270, -305])
 GAP_SEED = (1173.23, -373.0)
 PRECISION_M = 0.000001
 TOLERANCE_M = 0.002
 BLEND_RADIUS_M = 16.0
 SHORE_PIN_RADIUS_M = 14.0
 SHORE_FEATHER_M = 16.0
+MIN_GAP_AREA_M2 = 0.5
+MIN_CONTACT_M = 0.25
 MAX_GRADE = 0.5
 
 
@@ -110,6 +113,70 @@ def boundary_segments(triangles, footprint):
     return segments[shapely.distance(footprint.boundary, mids) <= TOLERANCE_M]
 
 
+def select_closed_gaps(gaps, support, land, bed, bed_shapes, radius):
+    """Admit only supported openings with real attachments on both surfaces."""
+    bed_tree = shapely.STRtree(bed_shapes)
+    selected = []
+    records = []
+    for part in sorted(coast.polygonal(gaps), key=lambda polygon: (-polygon.area, polygon.bounds)):
+        if part.area < MIN_GAP_AREA_M2:
+            continue
+        land_contact = part.boundary.intersection(land.boundary).length
+        bed_contact = part.boundary.intersection(bed.boundary).length
+        if part.distance(support.boundary) <= TOLERANCE_M:
+            reason = 'open to source support boundary'
+        elif min(land_contact, bed_contact) < MIN_CONTACT_M:
+            reason = 'missing land or bed attachment'
+        else:
+            nearby = bed_tree.query(part, predicate='dwithin', distance=radius + 1)
+            cut_bed = shapely.union_all(bed_shapes[nearby], grid_size=PRECISION_M)
+            if cut_bed.difference(land).difference(support).area > 1e-5:
+                reason = 'replacement cut exceeds source support'
+            else:
+                selected.append(part)
+                reason = 'selected'
+        records.append({
+            'bounds_east_north_m': part.bounds,
+            'area_m2': part.area,
+            'land_contact_m': land_contact,
+            'bed_contact_m': bed_contact,
+            'disposition': reason,
+        })
+    if not selected:
+        raise RuntimeError('No closed and supported land-to-bed openings in the scan window')
+    return shapely.union_all(selected, grid_size=PRECISION_M), records
+
+
+def audit_replacement_coverage(support, original, updated, openings):
+    def supported_area(footprint):
+        clipped = shapely.intersection(footprint, support, grid_size=PRECISION_M)
+        return shapely.union_all(coast.polygonal(clipped), grid_size=PRECISION_M)
+
+    before = supported_area(original)
+    after = supported_area(updated)
+    loss = shapely.difference(before, after, grid_size=PRECISION_M).area
+    gained = shapely.difference(after, before, grid_size=PRECISION_M)
+    if loss > 1e-5 or shapely.symmetric_difference(gained, openings, grid_size=PRECISION_M).area > 1e-5:
+        raise RuntimeError('Replacement alters coverage outside the selected openings')
+    return {'coverage_gained_m2': gained.area, 'coverage_lost_m2': loss}
+
+
+def audit_retained_seam(rim, retained_bed, replacement):
+    points = np.unique(shapely.get_coordinates(shapely.segmentize(rim, 0.25)), axis=0)
+    old_z = sample_triangles(retained_bed, points, tolerance=2 * PRECISION_M)
+    new_z = sample_triangles(replacement, points, tolerance=2 * PRECISION_M)
+    if not points.size or not np.isfinite(np.column_stack((old_z, new_z))).all():
+        raise RuntimeError('Missing terrain samples along retained bed seam')
+    error = float(np.abs(old_z - new_z).max())
+    if error > TOLERANCE_M:
+        raise RuntimeError(f'Retained bed seam differs by {error:.4f} m')
+    return {
+        'retained_bed_rim_length_m': rim.length,
+        'retained_bed_rim_samples': len(points),
+        'max_retained_bed_rim_error_m': error,
+    }
+
+
 def mesh_arrays(polygons):
     triangles = [shapely.get_coordinates(face)[:3] for tile in polygons
                  for part in coast.polygonal(tile)
@@ -135,16 +202,29 @@ def main():
                           help='Try 2 cm of clearance beneath existing land where the bed overlaps it.')
     variants.add_argument('--seam-blend', action='store_true',
                           help='Clip to land and match a wider stretch of shoreline around the opening.')
+    variants.add_argument('--multi-gap', action='store_true',
+                          help='Find and blend closed land-to-bed openings in the wider Lanikai window.')
     args = parser.parse_args()
-    suffix = '_seam_blend' if args.seam_blend else '_clearance' if args.clearance else ''
+    clip_land = args.seam_blend or args.multi_gap
+    suffix, bounds = '', BOUNDS
+    if args.multi_gap:
+        suffix, bounds = '_multi_gap', MULTI_GAP_BOUNDS
+    elif args.seam_blend:
+        suffix, bounds = '_seam_blend', SEAM_BLEND_BOUNDS
+    elif args.clearance:
+        suffix = '_clearance'
     output = coast.DERIVED / (TRIAL_NAME + suffix)
     if output.exists():
         raise FileExistsError(f'Refusing to overwrite {output}')
 
-    pin_radius = SHORE_PIN_RADIUS_M if args.seam_blend else 2 * PRECISION_M
-    plateau = SHORE_PIN_RADIUS_M if args.seam_blend else 1.0
-    blend_radius = plateau + SHORE_FEATHER_M if args.seam_blend else BLEND_RADIUS_M
-    coast.LO, coast.HI = map(np.asarray, SEAM_BLEND_BOUNDS if args.seam_blend else BOUNDS)
+    pin_radius = SHORE_PIN_RADIUS_M if clip_land else 2 * PRECISION_M
+    if args.multi_gap:
+        # A sampled point on a clipped grid edge can be within the audit radius
+        # while one of the edge vertices is just outside it.
+        pin_radius += 1.5
+    plateau = pin_radius if clip_land else 1.0
+    blend_radius = plateau + SHORE_FEATHER_M if clip_land else BLEND_RADIUS_M
+    coast.LO, coast.HI = map(np.asarray, bounds)
     corners, source_height, missing_source_nodes = coast.supported_cells()
     cells = shapely.box(*corners.T, *(corners + 1).T)
     support = shapely.union_all(cells, grid_size=PRECISION_M)
@@ -157,14 +237,17 @@ def main():
     bed_footprint = shapely.union_all(bed_shapes[nearby], grid_size=PRECISION_M)
     covered = shapely.union(ground_footprint, bed_footprint, grid_size=PRECISION_M)
     gaps = shapely.difference(support, covered, grid_size=PRECISION_M)
-    gap, = [part for part in coast.polygonal(gaps) if part.covers(shapely.Point(GAP_SEED))]
-    if gap.distance(support.boundary) <= TOLERANCE_M:
-        raise RuntimeError('Seeded gap ends at the source support boundary')
+    if args.multi_gap:
+        gap, gap_records = select_closed_gaps(gaps, support, ground_footprint, bed_footprint, bed_shapes, blend_radius)
+    else:
+        gap, = [part for part in coast.polygonal(gaps) if part.covers(shapely.Point(GAP_SEED))]
+        if gap.distance(support.boundary) <= TOLERANCE_M:
+            raise RuntimeError('Seeded gap ends at the source support boundary')
 
     cut = shapely.distance(gap, bed_shapes) <= blend_radius + 1
     removed_bed = shapely.union_all(bed_shapes[cut], grid_size=PRECISION_M)
     footprint = shapely.union(gap, removed_bed, grid_size=PRECISION_M)
-    if args.seam_blend:
+    if clip_land:
         footprint = shapely.difference(footprint, ground_footprint, grid_size=PRECISION_M)
     if footprint.difference(support).area > 1e-5:
         raise RuntimeError('Replacement would extend beyond eligible CUDEM cells')
@@ -250,7 +333,7 @@ def main():
     min_altitude = float((np.linalg.norm(normals, axis=1) / edge_lengths.max(axis=1)).min())
 
     result = {
-        'gap_seed_east_north_m': GAP_SEED,
+        'gap_seed_east_north_m': None if args.multi_gap else GAP_SEED,
         'gap_area_m2': gap.area,
         'replacement_area_m2': replacement.area,
         'removed_bed_area_m2': removed_bed.area,
@@ -270,15 +353,20 @@ def main():
         'minimum_triangle_altitude_m': min_altitude,
         'max_grade': float(grade.max()),
         'missing_source_nodes_in_window': missing_source_nodes,
-        'limitations': 'One source-supported gap and its bed transition. Grade approximates the join between NOAA datasets with unaligned vertical datums. Existing bed overlap below original land may be retained. Requires Unreal visual and collision checks.',
+        'limitations': 'Source-supported openings and their bed transitions. Grade approximates the join between NOAA datasets with unaligned vertical datums. Existing bed overlap below original land may be retained. Requires Unreal visual and collision checks.',
     }
-    if args.seam_blend:
+    if clip_land:
         overlap = replacement.intersection(ground_footprint).area
         if overlap > 1e-5:
             raise RuntimeError('Replacement overlaps the clipped shoreline')
         result.update({'pin_radius_m': pin_radius, 'feather_distance_m': SHORE_FEATHER_M,
                        'replacement_land_overlap_m2': overlap})
         result.update(audit_land_seam(footprint, ground_footprint, ground, xyz[faces], baseline, gap))
+    if args.multi_gap:
+        result['components'] = gap_records
+        updated_coverage = shapely.union_all([ground_footprint, retained_near, replacement], grid_size=PRECISION_M)
+        result.update(audit_replacement_coverage(support, covered, updated_coverage, gap))
+        result.update(audit_retained_seam(retained_rim, bed_triangles[nearby & ~cut], xyz[faces]))
     output.mkdir()
     save_mesh(output / 'lanikai_route_replacement.obj', xyz, faces)
     save_mesh(output / 'lanikai_retained_bed.obj', bed_xyz, bed_faces[~cut])
