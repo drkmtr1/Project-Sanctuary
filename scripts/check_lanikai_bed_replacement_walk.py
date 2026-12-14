@@ -17,5 +17,8 @@ a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.s
 source=source.replace("execute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()')",insertion+"\nexecute('unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()')")
 source=source.replace("if '--lanikai-only' in sys.argv:routes=[r for r in routes if r[0]=='lanikai']", "if '--lanikai-only' in sys.argv:routes=[('west',117023,39530,0,-1),('center',117323,39530,0,-1),('east',117623,39530,0,-1)]")
 source=source.replace("'reports/local/shared-baseline-walk.json' if baseline", "'reports/local/lanikai-bed-replacement-walk.json' if baseline")
+if '--seam-blend' in sys.argv:
+ source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedSeam').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementSeam')
+ source=source.replace('lanikai-bed-replacement-walk.json','lanikai-bed-seam-walk.json')
 sys.argv=[str(path),'--all-groups','--baseline','--lanikai-only']
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})

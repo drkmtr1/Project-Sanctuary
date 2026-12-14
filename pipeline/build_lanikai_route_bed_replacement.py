@@ -24,17 +24,24 @@ LAND = [coast.DERIVED / source for source in (
     'noaa_10335_coast_detail_experiment_compact/coast_5m_cutout.obj',
 )]
 BOUNDS = ([1140, -409], [1210, -337])
+SEAM_BLEND_BOUNDS = ([1120, -435], [1240, -305])
 GAP_SEED = (1173.23, -373.0)
 PRECISION_M = 0.000001
 TOLERANCE_M = 0.002
 BLEND_RADIUS_M = 16.0
+SHORE_PIN_RADIUS_M = 14.0
+SHORE_FEATHER_M = 16.0
 MAX_GRADE = 0.5
 
 
-def sample_triangles(triangles, points):
+def sample_triangles(triangles, points, tolerance=0.0):
     projection = shapely.polygons(triangles[:, :, :2])
     tree = shapely.STRtree(projection)
-    point_id, face_id = tree.query(shapely.points(points), predicate='covered_by')
+    samples = shapely.points(points)
+    if tolerance:
+        point_id, face_id = tree.query(samples, predicate='dwithin', distance=tolerance)
+    else:
+        point_id, face_id = tree.query(samples, predicate='covered_by')
     slopes = np.linalg.solve(triangles[:, 1:, :2] - triangles[:, :1, :2],
                              (triangles[:, 1:, 2] - triangles[:, :1, 2])[..., None])[..., 0]
     heights = triangles[face_id, 0, 2] + np.einsum(
@@ -69,6 +76,32 @@ def land_overlap_audit(replacement, land):
     return max_protrusion, near_coplanar_area
 
 
+def audit_land_seam(footprint, land_footprint, ground, replacement, baseline, gap):
+    """Sample the rendered profiles along the whole clipped shoreline."""
+    rim = shapely.intersection(footprint.boundary, land_footprint.boundary, grid_size=PRECISION_M)
+    xy = np.unique(shapely.get_coordinates(shapely.segmentize(rim, 0.25)), axis=0)
+    land_z = sample_triangles(ground, xy, tolerance=2 * PRECISION_M)
+    replacement_z = sample_triangles(replacement, xy, tolerance=2 * PRECISION_M)
+    start_z = baseline(xy)[0]
+    if not np.isfinite(np.column_stack((land_z, replacement_z, start_z))).all():
+        raise RuntimeError('Missing terrain samples along clipped shoreline')
+    near_gap = shapely.distance(shapely.points(xy), gap)
+    pinned = near_gap <= SHORE_PIN_RADIUS_M
+    error = np.abs(land_z - replacement_z)
+    if not pinned.any() or error[pinned].max() > TOLERANCE_M:
+        worst = np.flatnonzero(pinned)[np.argmax(error[pinned])] if pinned.any() else None
+        raise RuntimeError(f'Clipped shoreline pin samples exceed tolerance at {xy[worst]}')
+    return {
+        'land_rim_length_m': rim.length,
+        'land_rim_samples': len(xy),
+        'pinned_land_rim_samples': int(pinned.sum()),
+        'max_pinned_land_rim_error_m': float(error[pinned].max()),
+        'max_pinned_land_rim_source_step_m': float(np.abs(land_z[pinned] - start_z[pinned]).max()),
+        'max_unpinned_land_rim_error_m': float(error[~pinned].max()) if (~pinned).any() else None,
+        'max_unpinned_land_rim_source_step_m': float(np.abs(land_z[~pinned] - start_z[~pinned]).max()) if (~pinned).any() else None,
+    }
+
+
 def boundary_segments(triangles, footprint):
     edges = Counter(coast.edge(a, b) for face in triangles
                     for a, b in zip(face, np.roll(face, -1, axis=0)))
@@ -97,14 +130,21 @@ def save_mesh(path, xyz, faces):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--clearance', action='store_true',
-                        help='Try 2 cm of clearance beneath existing land where the bed overlaps it.')
+    variants = parser.add_mutually_exclusive_group()
+    variants.add_argument('--clearance', action='store_true',
+                          help='Try 2 cm of clearance beneath existing land where the bed overlaps it.')
+    variants.add_argument('--seam-blend', action='store_true',
+                          help='Clip to land and match a wider stretch of shoreline around the opening.')
     args = parser.parse_args()
-    output = coast.DERIVED / (TRIAL_NAME + ('_clearance' if args.clearance else ''))
+    suffix = '_seam_blend' if args.seam_blend else '_clearance' if args.clearance else ''
+    output = coast.DERIVED / (TRIAL_NAME + suffix)
     if output.exists():
         raise FileExistsError(f'Refusing to overwrite {output}')
 
-    coast.LO, coast.HI = map(np.asarray, BOUNDS)
+    pin_radius = SHORE_PIN_RADIUS_M if args.seam_blend else 2 * PRECISION_M
+    plateau = SHORE_PIN_RADIUS_M if args.seam_blend else 1.0
+    blend_radius = plateau + SHORE_FEATHER_M if args.seam_blend else BLEND_RADIUS_M
+    coast.LO, coast.HI = map(np.asarray, SEAM_BLEND_BOUNDS if args.seam_blend else BOUNDS)
     corners, source_height, missing_source_nodes = coast.supported_cells()
     cells = shapely.box(*corners.T, *(corners + 1).T)
     support = shapely.union_all(cells, grid_size=PRECISION_M)
@@ -121,9 +161,11 @@ def main():
     if gap.distance(support.boundary) <= TOLERANCE_M:
         raise RuntimeError('Seeded gap ends at the source support boundary')
 
-    cut = shapely.distance(gap, bed_shapes) <= BLEND_RADIUS_M + 1
+    cut = shapely.distance(gap, bed_shapes) <= blend_radius + 1
     removed_bed = shapely.union_all(bed_shapes[cut], grid_size=PRECISION_M)
     footprint = shapely.union(gap, removed_bed, grid_size=PRECISION_M)
+    if args.seam_blend:
+        footprint = shapely.difference(footprint, ground_footprint, grid_size=PRECISION_M)
     if footprint.difference(support).area > 1e-5:
         raise RuntimeError('Replacement would extend beyond eligible CUDEM cells')
     retained_near = shapely.union_all(bed_shapes[nearby & ~cut], grid_size=PRECISION_M)
@@ -137,12 +179,12 @@ def main():
     samples = shapely.points(points)
     nearest_gap = shapely.distance(samples, gap)
     seam = boundary_segments(ground, ground_footprint)
-    near_seam = shapely.distance(shapely.linestrings(seam[:, :, :2]), gap) <= BLEND_RADIUS_M + 2
+    near_seam = shapely.distance(shapely.linestrings(seam[:, :, :2]), gap) <= blend_radius + 2
     seam = seam[near_seam]
     bed = bed_triangles[nearby]
     old_rim = boundary_segments(bed, bed_footprint)
     old_rim = old_rim[shapely.distance(shapely.linestrings(old_rim[:, :, :2]), gap)
-                      <= BLEND_RADIUS_M + 14]
+                      <= blend_radius + 14]
     baseline = coast.make_bed_profile(bed, old_rim, source_height)
     bed_height = baseline(points)[0]
     seam_bed_height = baseline(seam[:, :, :2].reshape(-1, 2))[0].reshape(-1, 2)
@@ -155,13 +197,13 @@ def main():
     land_z = land_height[row, closest]
     weights = np.exp(-(distances - land_distance[:, None]) / 0.35)
     correction = (weights * offsets).sum(axis=1) / weights.sum(axis=1)
-    pin_land = (land_distance <= PRECISION_M * 2) & (nearest_gap <= PRECISION_M * 2)
+    pin_land = (land_distance <= 2 * PRECISION_M) & (nearest_gap <= pin_radius)
     pin_bed = shapely.distance(samples, retained_rim) <= PRECISION_M * 2
     if pin_land.sum() < 2 or pin_bed.sum() < 2 or np.any(pin_land & pin_bed):
         raise RuntimeError('Missing or incompatible terrain attachment constraints')
 
     grade_blend = (1 - coast.smoothstep(land_distance / 15))
-    coverage_blend = 1 - coast.smoothstep(np.maximum(nearest_gap - 1, 0) / (BLEND_RADIUS_M - 1))
+    coverage_blend = 1 - coast.smoothstep(np.maximum(nearest_gap - plateau, 0) / (blend_radius - plateau))
     z = bed_height + correction * grade_blend * coverage_blend
     z[pin_land] = land_z[pin_land]
     z[pin_bed] = bed_height[pin_bed]
@@ -230,6 +272,13 @@ def main():
         'missing_source_nodes_in_window': missing_source_nodes,
         'limitations': 'One source-supported gap and its bed transition. Grade approximates the join between NOAA datasets with unaligned vertical datums. Existing bed overlap below original land may be retained. Requires Unreal visual and collision checks.',
     }
+    if args.seam_blend:
+        overlap = replacement.intersection(ground_footprint).area
+        if overlap > 1e-5:
+            raise RuntimeError('Replacement overlaps the clipped shoreline')
+        result.update({'pin_radius_m': pin_radius, 'feather_distance_m': SHORE_FEATHER_M,
+                       'replacement_land_overlap_m2': overlap})
+        result.update(audit_land_seam(footprint, ground_footprint, ground, xyz[faces], baseline, gap))
     output.mkdir()
     save_mesh(output / 'lanikai_route_replacement.obj', xyz, faces)
     save_mesh(output / 'lanikai_retained_bed.obj', bed_xyz, bed_faces[~cut])

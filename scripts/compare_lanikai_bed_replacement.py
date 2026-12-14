@@ -31,4 +31,8 @@ if '--clearance' in sys.argv:
  source=source.replace('noaa_lanikai_route_bed_replacement_trial', 'noaa_lanikai_route_bed_replacement_trial_clearance')
  source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedClearance').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementClearance')
  source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-clearance'")
+if '--seam-blend' in sys.argv:
+ source=source.replace('noaa_lanikai_route_bed_replacement_trial', 'noaa_lanikai_route_bed_replacement_trial_seam_blend')
+ source=source.replace('Trial_LanikaiRetainedBed','Trial_LanikaiRetainedBedSeam').replace('Trial_LanikaiBedReplacement','Trial_LanikaiBedReplacementSeam')
+ source=source.replace("prefix='lanikai-bed-replacement'", "prefix='lanikai-bed-seam'")
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
