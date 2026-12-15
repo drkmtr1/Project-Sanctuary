@@ -9,6 +9,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "SanctuaryBeachTraverseSmoke.h"
+#include "SanctuaryBeachVisualAudit.h"
 #include "SanctuaryFallRecoveryComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSanctuaryRecoverySmoke, Log, All);
@@ -23,7 +24,7 @@ class FSanctuaryFallRecoveryModule : public IModuleInterface
         {
             SmokeTick = FWorldDelegates::OnWorldPostActorTick.AddRaw(this, &FSanctuaryFallRecoveryModule::RunSmokeTest);
         }
-        else
+        else if (!StartSanctuaryBeachVisualAudit())
         {
             StartSanctuaryBeachTraverseSmoke();
         }
@@ -33,6 +34,7 @@ class FSanctuaryFallRecoveryModule : public IModuleInterface
     {
         FWorldDelegates::OnWorldPostActorTick.Remove(SmokeTick);
         StopSanctuaryBeachTraverseSmoke();
+        StopSanctuaryBeachVisualAudit();
     }
 
     void RunSmokeTest(UWorld* World, ELevelTick, float DeltaTime)

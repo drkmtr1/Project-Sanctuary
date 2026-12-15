@@ -66,3 +66,13 @@ Copy-Item -LiteralPath 'docs/PROTOTYPE-CREDITS.md' -Destination "$trialArchive/W
 ```
 
 Choose a fresh `--run` label to repeat the test. The runner starts the standalone Development game using the D3D12 renderer at a requested 1920×1080 and saves logs, frame samples and an audit summary under `reports/local`. Use `--null-rhi` for a movement-only control. This test uses synthetic movement and starts muted through `-NoSound`. Physical input, audible playback, visual review and gameplay performance require their own checks.
+
+## Capture ground-level M01 visuals
+
+Build the isolated Development game with the visual audit source staged and cook a separate `.local/package-FallRecoveryTrialV2-Visual` archive using the commands above with the changed archive name. Include the prototype credits as above, and retain `reports/local/m01-packaged-beach-traverse-radeon` from the verified daytime traverse. If the two trials share a staging project, restore the earlier executable and sources after archiving the visual package to preserve the earlier walk check.
+
+```powershell
+.venv/Scripts/python.exe scripts/capture_m01_packaged_beach_views.py --run radeon-day
+```
+
+The capture runner puts the normal first-person pawn at sampled points from the verified walk and checks the grounded view, compass heading and screenshot size. It saves the original Radeon D3D12 screenshots and camera readings in a new directory under `reports/local`. The repeated south-bend view samples two moments at the same camera. It does not establish continuous wave behavior. Use a fresh `--run` label to repeat the capture. The screenshots only contain the rendered prototype, whose terrain and material provenance is listed in the prototype credits.
