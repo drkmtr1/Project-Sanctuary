@@ -8,6 +8,8 @@ import unreal
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT/'.local/FallRecoveryTrialV2Daylight50FineSandEV020CentralShore'
+if globals().get('SAVED_VARIED_SWASH_CLONE',False):
+    PROJECT = PROJECT.with_name(PROJECT.name+'Varied')
 ORIGINAL = '/Game/GeneratedLocal/M01ShoreTransitionQA'
 DESTINATION = '/Game/GeneratedLocal/M01VariedSwashQA'
 TAG = globals().get('RUN_TAG','trial')
