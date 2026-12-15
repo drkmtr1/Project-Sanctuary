@@ -6,6 +6,8 @@ import unreal
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / '.local/FallRecoveryTrialV2Daylight50FineSandEV020'
+if globals().get('SAVED_SHORELINE_CLONE', False):
+    PROJECT = PROJECT.with_name(PROJECT.name + 'CentralShore')
 if Path(unreal.SystemLibrary.get_project_directory()).resolve() != PROJECT.resolve():
     raise RuntimeError('Only the isolated FineSandEV020 copy can host these temporary materials')
 if unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).is_in_play_in_editor():
