@@ -28,6 +28,7 @@ BOUNDS = ([1140, -409], [1210, -337])
 SEAM_BLEND_BOUNDS = ([1120, -435], [1240, -305])
 MULTI_GAP_BOUNDS = ([1090, -465], [1270, -305])
 EXPANDED_GAP_BOUNDS = ([900, -650], [1400, -200])
+COAST_GAP_BOUNDS = ([-300, -1050], [1800, 550])
 V46_SURFACES = V44_SURFACES | {
     'SM_Shore_1m_Provisional': 'noaa_10335_e121_joined_shallow_trial/shore_1m.obj',
     'Shallow waterguided trial': 'noaa_10335_e121_joined_shallow_trial/shore_gap_waterguided_trial.obj',
@@ -123,7 +124,7 @@ def boundary_segments(triangles, footprint):
     return segments[shapely.distance(footprint.boundary, mids) <= TOLERANCE_M]
 
 
-def select_closed_gaps(gaps, support, land, bed, bed_shapes, radius):
+def select_closed_gaps(gaps, support, land, bed, bed_shapes, radius, scan_boundary=None):
     """Admit only supported openings with real attachments on both surfaces."""
     bed_tree = shapely.STRtree(bed_shapes)
     selected = []
@@ -145,16 +146,49 @@ def select_closed_gaps(gaps, support, land, bed, bed_shapes, radius):
             else:
                 selected.append(part)
                 reason = 'selected'
-        records.append({
+        record = {
             'bounds_east_north_m': part.bounds,
             'area_m2': part.area,
             'land_contact_m': land_contact,
             'bed_contact_m': bed_contact,
             'disposition': reason,
-        })
-    if not selected:
-        raise RuntimeError('No closed and supported land-to-bed openings in the scan window')
+        }
+        if scan_boundary is not None:
+            touches_scan = part.distance(scan_boundary) <= TOLERANCE_M
+            record['touches_scan_boundary'] = bool(touches_scan)
+            if reason == 'open to source support boundary':
+                record['boundary_type'] = 'scan limit' if touches_scan else 'interior source eligibility limit'
+        records.append(record)
     return shapely.union_all(selected, grid_size=PRECISION_M), records
+
+
+def support_footprint(corners, lower, upper):
+    """Combine consecutive eligible cells into row runs before polygon union."""
+    easting, northing = np.rint(corners - lower).astype(int).T
+    width, height = np.rint(upper - lower).astype(int)
+    mask = np.zeros((height, width), dtype=np.int8)
+    mask[northing, easting] = 1
+    transitions = np.diff(mask, axis=1, prepend=0, append=0)
+    first_row, first_col = np.where(transitions == 1)
+    last_row, last_col = np.where(transitions == -1)
+    if not np.array_equal(first_row, last_row):
+        raise RuntimeError('Unpaired source support cell runs')
+    runs = shapely.box(first_col + lower[0], first_row + lower[1],
+                       last_col + lower[0], first_row + 1 + lower[1])
+    result = shapely.union_all(runs, grid_size=PRECISION_M)
+    if abs(result.area - len(corners)) > 1e-5:
+        raise RuntimeError('Source support footprint does not match eligible cell count')
+    return result
+
+
+def footprint_cells(corners, footprint):
+    """Build cell polygons only around the affected components."""
+    possible = np.zeros(len(corners), dtype=bool)
+    for part in coast.polygonal(footprint):
+        west, south, east, north = part.bounds
+        possible |= ((corners >= [west - 1, south - 1]) & (corners <= [east, north])).all(axis=1)
+    nearby = corners[possible]
+    return shapely.box(*nearby.T, *(nearby + 1).T)
 
 
 def audit_replacement_coverage(support, original, updated, openings):
@@ -277,11 +311,24 @@ def main():
                           help='Find and blend closed land-to-bed openings in the wider Lanikai window.')
     variants.add_argument('--expanded-gaps', action='store_true',
                           help='Use the wider v46 source window to resolve previously cropped openings.')
+    variants.add_argument('--coast-gaps', action='store_true',
+                          help='Repair fully bounded openings across the Kailua and Lanikai source meshes.')
+    parser.add_argument('--bounds', type=int, nargs=4, metavar=('WEST', 'SOUTH', 'EAST', 'NORTH'),
+                        help='Use a custom window of local east/north meters with --coast-gaps and --scan-only.')
+    parser.add_argument('--scan-only', action='store_true',
+                        help='Print gap coverage and selection diagnostics without generating meshes.')
     args = parser.parse_args()
-    multi_gap = args.multi_gap or args.expanded_gaps
+    if (args.scan_only and not args.coast_gaps) or (args.bounds and not (args.coast_gaps and args.scan_only)):
+        parser.error('--scan-only requires --coast-gaps, and --bounds also requires --scan-only')
+    use_coast_sources = args.expanded_gaps or args.coast_gaps
+    multi_gap = args.multi_gap or use_coast_sources
     clip_land = args.seam_blend or multi_gap
     suffix, bounds = '', BOUNDS
-    if args.expanded_gaps:
+    if args.coast_gaps:
+        suffix, bounds = '_coast_gaps', COAST_GAP_BOUNDS
+        if args.bounds:
+            bounds = (args.bounds[:2], args.bounds[2:])
+    elif args.expanded_gaps:
         suffix, bounds = '_expanded_gaps', EXPANDED_GAP_BOUNDS
     elif args.multi_gap:
         suffix, bounds = '_multi_gap', MULTI_GAP_BOUNDS
@@ -290,7 +337,7 @@ def main():
     elif args.clearance:
         suffix = '_clearance'
     output = coast.DERIVED / (TRIAL_NAME + suffix)
-    if output.exists():
+    if not args.scan_only and output.exists():
         raise FileExistsError(f'Refusing to overwrite {output}')
 
     pin_radius = SHORE_PIN_RADIUS_M if clip_land else 2 * PRECISION_M
@@ -301,11 +348,17 @@ def main():
     plateau = pin_radius if clip_land else 1.0
     blend_radius = plateau + SHORE_FEATHER_M if clip_land else BLEND_RADIUS_M
     coast.LO, coast.HI = map(np.asarray, bounds)
+    if (coast.HI <= coast.LO).any():
+        parser.error('The scan bounds must have positive width and height')
+    lower, upper = coast.ORIGIN + coast.LO, coast.ORIGIN + coast.HI
     corners, source_height, missing_source_nodes = coast.supported_cells()
-    cells = shapely.box(*corners.T, *(corners + 1).T)
-    support = shapely.union_all(cells, grid_size=PRECISION_M)
+    if args.coast_gaps:
+        support = support_footprint(corners, lower, upper)
+    else:
+        cells = shapely.box(*corners.T, *(corners + 1).T)
+        support = shapely.union_all(cells, grid_size=PRECISION_M)
     ground_sources = ([coast.DERIVED / path for path in V46_SURFACES.values()
-                       if coast.DERIVED / path != coast.BED] if args.expanded_gaps else LAND)
+                       if coast.DERIVED / path != coast.BED] if use_coast_sources else LAND)
     ground = coast.local_faces(ground_sources, 10)
     ground_footprint = shapely.union_all(shapely.polygons(ground[:, :, :2]), grid_size=PRECISION_M)
     bed_xyz, bed_faces = coast.read_mesh(coast.BED)
@@ -316,7 +369,20 @@ def main():
     covered = shapely.union(ground_footprint, bed_footprint, grid_size=PRECISION_M)
     gaps = shapely.difference(support, covered, grid_size=PRECISION_M)
     if multi_gap:
-        gap, gap_records = select_closed_gaps(gaps, support, ground_footprint, bed_footprint, bed_shapes, blend_radius)
+        scan_boundary = shapely.box(*lower, *upper).boundary if args.coast_gaps else None
+        gap, gap_records = select_closed_gaps(gaps, support, ground_footprint, bed_footprint,
+                                             bed_shapes, blend_radius, scan_boundary)
+        if args.scan_only:
+            print(json.dumps({
+                'scan_bounds_east_north_m': [*lower, *upper],
+                'eligible_source_cell_count': len(corners),
+                'missing_source_nodes_in_window': missing_source_nodes,
+                'selected_gap_area_m2': gap.area,
+                'components': gap_records,
+            }, indent=2))
+            return
+        if gap.is_empty:
+            raise RuntimeError('No closed and supported land-to-bed openings in the scan window')
     else:
         gap, = [part for part in coast.polygonal(gaps) if part.covers(shapely.Point(GAP_SEED))]
         if gap.distance(support.boundary) <= TOLERANCE_M:
@@ -334,6 +400,8 @@ def main():
     if not retained_rim.length:
         raise RuntimeError('Missing retained-bed perimeter')
 
+    if args.coast_gaps:
+        cells = footprint_cells(corners, footprint)
     tile_mask = shapely.intersects(cells, footprint)
     clipped = shapely.intersection(cells[tile_mask], footprint, grid_size=PRECISION_M)
     points, faces = mesh_arrays(clipped)
@@ -375,7 +443,7 @@ def main():
         raise RuntimeError('Missing finite source elevations')
 
     relaxation = {}
-    if args.expanded_gaps:
+    if use_coast_sources:
         fixed = shapely.distance(samples, footprint.boundary) <= PRECISION_M * 2
         z, relaxation = relax_interior_grades(points, z, faces, fixed | pin_land | pin_bed)
     xyz = np.column_stack((points, np.round(z, 6)))
