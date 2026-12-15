@@ -47,3 +47,22 @@ Choose a fresh `--report RecoveryQA_<name>` to repeat a test and `--case` to sel
 The development-only `-SanctuaryRecoverySmokeTest` flag runs the known west-coast fall using native input and reports PASS or FAIL to the log before exiting. Run a separate game process from the source engine with `UnrealEditor.exe <trial .uproject> /Game/GeneratedLocal/Maps/L_BeachPreview -game -nullrhi -unattended -NoTraceServer -UDPMESSAGING_TRANSPORT_ENABLE=0 -SanctuaryRecoverySmokeTest`. This tests the same-world recovery outside PIE.
 
 To verify a cooked Windows executable, build the `Sanctuary Win64 Development` target using the same compiler and local executor options above. Run `./scripts/package-fall-recovery-trial.ps1 -TrialName FallRecoveryTrialV2` (or use the matching staged trial name). Run the packaged executable with `-nullrhi -unattended -NoTraceServer -UDPMESSAGING_TRANSPORT_ENABLE=0 -SanctuaryRecoverySmokeTest`. The smoke driver is excluded from Shipping and Test configurations.
+
+## Run the M01 packaged beach traverse
+
+The optional native traverse follows the certified dry route in the saved daytime map for at least 181 seconds of wall and game time. It records each tick's position, ground contact, clearance above the approximate wave envelope, and fall-recovery state. A changed world or pawn fails the test. The runner independently checks the sampled path against the route's certified capsule corridor.
+
+Use the isolated `FallRecoveryTrialV2` copy with this plugin staged and the M01 route audit already passed. The audit inputs are listed in `pipeline/audit_m01_beach_traverse.py`. Build the `Sanctuary Win64 Development` target and use a fresh archive at `.local/package-FallRecoveryTrialV2-Traverse`.
+
+```powershell
+$engine = 'C:/UE59Sanctuary/Engine'
+$trialProject = (Resolve-Path '.local/FallRecoveryTrialV2/Sanctuary.uproject').Path
+$trialArchive = Join-Path (Get-Location).Path '.local/package-FallRecoveryTrialV2-Traverse'
+if (Test-Path -LiteralPath $trialArchive) { throw 'Use a fresh traverse archive.' }
+& "$engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$trialProject" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -cook -stage -pak -archive "-archivedirectory=$trialArchive" "-unrealexe=$engine/Binaries/Win64/UnrealEditor-Cmd.exe" '-AdditionalCookerOptions=-NoTraceServer -UDPMESSAGING_TRANSPORT_ENABLE=0 -SkipZenStore' -utf8output -unattended
+if ($LASTEXITCODE -ne 0) { throw 'Traverse packaging failed.' }
+Copy-Item -LiteralPath 'docs/PROTOTYPE-CREDITS.md' -Destination "$trialArchive/Windows/Sanctuary/Binaries/Win64/CREDITS.md"
+.venv/Scripts/python.exe scripts/check_m01_packaged_beach_traverse.py --run radeon --fall-control
+```
+
+Choose a fresh `--run` label to repeat the test. The runner starts the standalone Development game using the D3D12 renderer at a requested 1920×1080 and saves logs, frame samples and an audit summary under `reports/local`. Use `--null-rhi` for a movement-only control. This test uses synthetic movement and starts muted through `-NoSound`. Physical input, audible playback, visual review and gameplay performance require their own checks.

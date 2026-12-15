@@ -8,6 +8,7 @@
 #include "HAL/PlatformMisc.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "SanctuaryBeachTraverseSmoke.h"
 #include "SanctuaryFallRecoveryComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSanctuaryRecoverySmoke, Log, All);
@@ -22,11 +23,16 @@ class FSanctuaryFallRecoveryModule : public IModuleInterface
         {
             SmokeTick = FWorldDelegates::OnWorldPostActorTick.AddRaw(this, &FSanctuaryFallRecoveryModule::RunSmokeTest);
         }
+        else
+        {
+            StartSanctuaryBeachTraverseSmoke();
+        }
     }
 
     virtual void ShutdownModule() override
     {
         FWorldDelegates::OnWorldPostActorTick.Remove(SmokeTick);
+        StopSanctuaryBeachTraverseSmoke();
     }
 
     void RunSmokeTest(UWorld* World, ELevelTick, float DeltaTime)
