@@ -1,0 +1,18 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1",
+  "FriendlyName": "Sanctuary Fall Recovery",
+  "Description": "Experimental last-grounded recovery for unsupported player falls.",
+  "Category": "Gameplay",
+  "CanContainContent": false,
+  "EnabledByDefault": false,
+  "IsBetaVersion": true,
+  "Modules": [
+    {
+      "Name": "SanctuaryFallRecovery",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
