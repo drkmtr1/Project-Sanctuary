@@ -10,4 +10,9 @@ if (Test-Path -LiteralPath $archive) { throw 'Archive destination already exists
 if (Test-Path -LiteralPath $log) { throw 'Package log already exists; preserve the prior run.' }
 & $uat BuildCookRun "-project=$project" -noP4 -platform=Win64 -clientconfig=Shipping -skipbuild -cook -stage -pak -archive "-archivedirectory=$archive" '-AdditionalCookerOptions=-NoTraceServer -UDPMESSAGING_TRANSPORT_ENABLE=0 -SkipZenStore' -utf8output -unattended *> $log
 if ($LASTEXITCODE -ne 0) { throw "Packaging failed with exit code $LASTEXITCODE; inspect $log" }
+$credits = Join-Path $root 'docs\PROTOTYPE-CREDITS.md'
+$creditsDestination = Join-Path $archive 'Windows\Sanctuary\Binaries\Win64\CREDITS.md'
+if (-not (Test-Path -LiteralPath $credits)) { throw 'Prototype credits source is missing.' }
+if (Test-Path -LiteralPath $creditsDestination) { throw 'Refusing to overwrite packaged credits.' }
+Copy-Item -LiteralPath $credits -Destination $creditsDestination
 Write-Output "Candidate packaged to $archive"
