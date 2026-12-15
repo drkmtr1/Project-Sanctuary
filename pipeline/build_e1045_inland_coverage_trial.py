@@ -14,7 +14,7 @@ from rasterio.merge import merge
 import shapely
 from shapely.geometry import shape
 
-from build_e760_inland_lip_trial import gradients, project_heights
+from build_e760_inland_lip_trial import SLOPE_TOLERANCE, gradients, project_heights
 from build_lanikai_route_bed_replacement import MAX_GRADE, PRECISION_M, V46_SURFACES, coast, land_overlap_audit
 from build_open_shore_continuous_trial import OUTPUT as CONTINUOUS
 
@@ -33,6 +33,7 @@ BED_ACTOR = 'CUDEM seabed - provisional'
 STEEP_GRADE = 1.0
 JOIN_BAND_M = 2.
 INTERIOR_ADJUSTMENT_CAP_M = 0.35
+CLOSURE_RINGS = 2
 
 
 def mesh_from_triangles(triangles):
@@ -359,7 +360,51 @@ def harmonic_correction(xyz, faces, fixed, desired):
     return result
 
 
-def protect_interior_grades(land, faces, restored, fixed, source_grade, forbid_new_steep):
+def solve_grade_closure(target, lower, upper, faces, operators, grade_limits):
+    """Minimize positive violations of convex face-grade limits within height boxes."""
+    base = np.einsum('fij,fj->fi', operators, target[faces])
+    weight = 1 / np.square(np.linalg.svd(operators, compute_uv=False)[:, 0])
+    ids = faces.ravel()
+    diagonal = np.bincount(ids, weights=(3 * weight[:, None] * np.square(operators).sum(axis=1)).ravel(),
+                           minlength=len(target))
+    lower, upper = lower - target, upper - target
+
+    def residual_gradient(shift):
+        slopes = base + np.einsum('fij,fj->fi', operators, shift[faces])
+        grade = np.linalg.norm(slopes, axis=1)
+        residual = np.maximum(grade - grade_limits, 0)
+        normal = slopes / np.maximum(grade[:, None], 1e-15)
+        face_gradient = np.einsum('fij,fi->fj', operators, normal)
+        leverage = weight * residual
+        gradient = np.bincount(ids, weights=(leverage[:, None] * face_gradient).ravel(), minlength=len(target))
+        return residual, leverage, gradient
+
+    shift = np.zeros_like(target)
+    momentum = shift.copy()
+    checkpoints = []
+    for i in range(8001):
+        if i % 100 == 0:
+            residual, leverage, gradient = residual_gradient(shift)
+            peak = float(residual.max())
+            gap = np.minimum(gradient * (lower - shift), gradient * (upper - shift)).sum()
+            # The nonnegative sum of supporting planes proves a lower
+            # bound for any candidate in the allowed height boxes.
+            unavoidable = float((leverage @ residual + gap) / leverage.sum()) if leverage.any() else 0.
+            checkpoints.append({'iteration': i, 'peak_grade_residual': peak, 'grade_lower_bound': unavoidable})
+            if peak < SLOPE_TOLERANCE / 2:
+                return target + shift, {'projection_iterations': i, 'checkpoints': checkpoints}
+            if unavoidable > SLOPE_TOLERANCE / 2:
+                return None, {'status': 'rejected', 'reason': 'The expanded coupled face limits remain incompatible',
+                              'projection_iterations': i, 'checkpoints': checkpoints}
+        _, _, gradient = residual_gradient(momentum)
+        update = np.clip(momentum - gradient / diagonal, lower, upper)
+        momentum = update + (i / (i + 3)) * (update - shift)
+        shift = update
+    return None, {'status': 'rejected', 'reason': 'The expanded grade solve did not reach its feasibility tolerance',
+                  'projection_iterations': 8000, 'checkpoints': checkpoints}
+
+
+def protect_interior_grades(land, faces, restored, fixed, source_grade, forbid_new_steep, closure=False):
     """Repair only the new interior grade crossings without moving any pins."""
     base_grade = face_grades(restored[faces])
     unsafe = forbid_new_steep & (base_grade > STEEP_GRADE)
@@ -370,6 +415,13 @@ def protect_interior_grades(land, faces, restored, fixed, source_grade, forbid_n
     editable = np.zeros(len(land), dtype=bool)
     editable[within] = True
     editable &= ~fixed
+    initial_editable = int(editable.sum())
+    if closure:
+        # Include artificial freezes that share a face with the original
+        # solve and one transition ring. True terrain/bed pins stay fixed.
+        for _ in range(CLOSURE_RINGS):
+            editable[faces[editable[faces].any(axis=1)]] = True
+            editable &= ~fixed
     affected = editable[faces].any(axis=1)
     affected_faces = faces[affected]
     used, local = np.unique(affected_faces, return_inverse=True)
@@ -382,19 +434,31 @@ def protect_interior_grades(land, faces, restored, fixed, source_grade, forbid_n
     high = np.minimum(np.maximum(z, land[used, 2]) + INTERIOR_ADJUSTMENT_CAP_M, land[used, 2] + cap)
     baseline = np.maximum(np.maximum(base_grade[affected], source_grade[affected]), 1.5)
     limit = np.where(forbid_new_steep[affected], STEEP_GRADE - .0002, baseline)
-    answer, iterations = project_heights(high, z, low, editable[used], local, gradients(land[affected_faces]), limit)
+    operators = gradients(land[affected_faces])
+    if closure:
+        active = editable[used]
+        answer, projection = solve_grade_closure(z, np.where(active, low, z), np.where(active, high, z),
+                                                local, operators, limit)
+        projection.update({'closure_rings': CLOSURE_RINGS, 'initial_editable_vertices': initial_editable,
+                           'expanded_editable_vertices': int(editable.sum()), 'incident_faces': len(local),
+                           'physical_seam_vertices_kept_fixed': int(fixed.sum()), 'target_faces': int(unsafe.sum())})
+        if answer is None:
+            return restored, projection
+    else:
+        answer, iterations = project_heights(high, z, low, editable[used], local, operators, limit)
+        projection = {'projection_iterations': iterations, 'target_faces': int(unsafe.sum())}
     combined = restored.copy()
     combined[used, 2] = np.round(answer, 6)
     delta = abs(combined[:, 2] - restored[:, 2])
     if delta[fixed].max(initial=0) > PRECISION_M or np.abs(combined[:, 2] - land[:, 2]).max() > cap + PRECISION_M:
         raise RuntimeError('The bounded grade projection moves a retained join or exceeds the mandatory pin range')
-    return combined, {'target_faces': int(unsafe.sum()), 'projection_iterations': iterations,
-                      'changed_vertices': int((delta > PRECISION_M).sum()),
-                      'max_additional_source_shape_adjustment_m': float(delta.max()),
-                      'maximum_native_grade_among_targets': float(source_grade[unsafe].max())}
+    projection.update({'changed_vertices': int((delta > PRECISION_M).sum()),
+                       'max_additional_source_shape_adjustment_m': float(delta.max()),
+                       'maximum_native_grade_among_targets': float(source_grade[unsafe].max())})
+    return combined, projection
 
 
-def fit_paired_trial(target, terrains, footprints, heights, complete, local, baseline):
+def fit_paired_trial(target, terrains, footprints, heights, complete, local, baseline, closure=False):
     conflicts = baseline['protected_join_audit']['conflicting_joins']
     bed_xyz, bed_faces = coast.read_mesh(COUPLED / 'retained_bed.obj')
     full_bed = bed_xyz[bed_faces]
@@ -436,7 +500,8 @@ def fit_paired_trial(target, terrains, footprints, heights, complete, local, bas
     join_band = shapely.distance(shapely.points(centroids), target.boundary) <= JOIN_BAND_M
     protect = (source_grade <= STEEP_GRADE) & (~join_band | near_beach)
     try:
-        restored, grade_projection = protect_interior_grades(land, faces, restored, fixed, source_grade, protect)
+        restored, grade_projection = protect_interior_grades(land, faces, restored, fixed, source_grade, protect,
+                                                             closure=closure)
     except RuntimeError as failure:
         grade_projection = {'status': 'rejected', 'reason': str(failure)}
     correction = restored[:, 2] - land[:, 2]
@@ -497,7 +562,7 @@ def fit_paired_trial(target, terrains, footprints, heights, complete, local, bas
     return (restored, faces), mesh_from_triangles(bed_mesh), output
 
 
-def analyze(fine_path, paired=False):
+def analyze(fine_path, paired=False, closure=False):
     heights, complete, local, support, source_report = read_native_source(SEARCH)
     terrains, footprints, records = read_existing(SEARCH, fine_path)
     occupied = shapely.union_all(list(footprints.values()), grid_size=PRECISION_M)
@@ -527,7 +592,7 @@ def analyze(fine_path, paired=False):
     if not paired:
         return result
     try:
-        land, bed, fit = fit_paired_trial(target, terrains, footprints, heights, complete, local, result)
+        land, bed, fit = fit_paired_trial(target, terrains, footprints, heights, complete, local, result, closure=closure)
     except RuntimeError as failure:
         result['paired_trial'] = {'status': 'rejected', 'blocking_findings': [str(failure)]}
         return result, None, None
@@ -546,15 +611,20 @@ def main():
     parser.add_argument('--fine', choices=('combined', 'continuous'), default='combined')
     parser.add_argument('--write-audit', action='store_true', help='Save a new local report without overwriting.')
     parser.add_argument('--paired', action='store_true', help='Fit a coupled trial and export only if it passes all guards.')
+    parser.add_argument('--closure', action='store_true', help='Include the incident neighborhood in a separate paired trial.')
     args = parser.parse_args()
+    if args.closure and not args.paired:
+        parser.error('--closure requires --paired')
     fine_path = COMBINED_LIPS if args.fine == 'combined' else COUPLED / 'coast_1m_inset.obj'
     output = OUTPUT if args.fine == 'combined' else OUTPUT.with_name(OUTPUT.name + '_continuous')
     if args.paired:
         output = output.with_name(output.name + '_paired')
+    if args.closure:
+        output = output.with_name(output.name + '_closure')
     if args.write_audit and output.exists():
         raise FileExistsError(f'Refusing to overwrite {output}')
     if args.paired:
-        report, land, bed = analyze(fine_path, paired=True)
+        report, land, bed = analyze(fine_path, paired=True, closure=args.closure)
         if args.write_audit and land is not None:
             report['geometry_generated'] = True
             report['artistic_height_changes_made'] = True
