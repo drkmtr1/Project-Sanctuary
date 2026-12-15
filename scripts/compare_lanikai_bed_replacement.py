@@ -65,4 +65,24 @@ a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(0,0,0));a.s
  if '--expanded-gaps' in sys.argv:code=code.replace('Trial_LanikaiRetainedBedMulti','Trial_LanikaiRetainedBedExpanded').replace('Trial_LanikaiBedReplacementMulti','Trial_LanikaiBedReplacementExpanded')
  if '--coast-gaps' in sys.argv:code=code.replace('Trial_LanikaiRetainedBedMulti','Trial_LanikaiRetainedBedCoast').replace('Trial_LanikaiBedReplacementMulti','Trial_LanikaiBedReplacementCoast')
  source=source[:start]+code+source[end:]
+if '--shared' in sys.argv:
+ needle="  time.sleep(5)\n execute('unreal.get_editor_subsystem"
+ if '--shared-reuse' in sys.argv:
+  insertion='''  execute("""import unreal
+assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem);actors=unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+items=[('SM_Shore_1m_Provisional','SM_SharedShoreBlendTrial'),('Shallow waterguided trial','SM_SharedFillBlendTrial'),('SM_Coast_1m_Provisional','SM_SharedCoastBlendTrial'),('SM_E462_FarVisible','SM_SharedToeBlendTrial'),('SM_Lanikai_1m_Provisional','SM_SharedLanikaiBlendTrial'),('SM_Lanikai_Corner_Provisional','SM_SharedCornerBlendTrial')]
+for label,name in items:
+ a=next(a for a in actors.get_all_level_actors() if a.get_actor_label()==label);mesh=assets.load_asset('/Game/GeneratedLocal/NOAA/'+name)
+ if not mesh:raise RuntimeError('Import shared trial first')
+ a.static_mesh_component.set_static_mesh(mesh)
+""");time.sleep(5)
+'''
+ else:insertion="  execute('import runpy;runpy.run_path('+repr(str(ROOT/'unreal/trial_shared_shore_blend.py'))+',init_globals={\"SHARED_GROUPS\":(\"beach\",\"coast\",\"lanikai\")})');time.sleep(5)\n"
+ if '--skip-lanikai' in sys.argv:
+  if '--shared-reuse' not in sys.argv:raise RuntimeError('skip-lanikai requires shared-reuse')
+  insertion=insertion.replace(",('SM_Lanikai_1m_Provisional','SM_SharedLanikaiBlendTrial'),('SM_Lanikai_Corner_Provisional','SM_SharedCornerBlendTrial')",'')
+ if needle not in source:raise RuntimeError('Expected trial insertion point missing')
+ source=source.replace(needle,insertion+needle,1)
+ source=source.replace("prefix='lanikai-bed-coast'", "prefix='lanikai-bed-combined'")
+ if '--skip-lanikai' in sys.argv:source=source.replace("prefix='lanikai-bed-combined'", "prefix='lanikai-bed-combined-no-lanikai'")
 exec(compile(source,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
