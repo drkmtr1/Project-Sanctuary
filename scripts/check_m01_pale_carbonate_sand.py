@@ -46,9 +46,10 @@ REGIONS = {
 }
 
 
-def create_materials(editor, tag, audit_path):
+def create_materials(editor, tag, audit_path, install_project=None):
     editor.python(f'''
 import json, unreal
+from pathlib import Path
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 assert not levels.is_in_play_in_editor()
 assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
@@ -56,6 +57,9 @@ lib = unreal.MaterialEditingLibrary
 mp = unreal.MaterialProperty
 unreal._sanctuary_sand_variants = {{}}
 audit = {{}}
+install_project = {str(install_project) if install_project else None!r}
+if install_project:
+    assert Path(unreal.SystemLibrary.get_project_directory()).resolve() == Path(install_project).resolve()
 
 def graph(m, root):
     remaining = [root]
@@ -92,13 +96,16 @@ def examine(m, color, normal):
     assert abs(row['normal_strength']-.4) < 1e-4, row
     return row
 
-for mode in {MODES[1:]!r}:
+for mode in {MODES[1:] if install_project is None else ('pale-fine',)!r}:
     materials = {{}}
     for name in {MATERIALS!r}:
         source = '/Game/GeneratedLocal/Materials/' + name
         destination = '/Game/GeneratedLocal/M01CarbonateQA/' + name + '_' + mode.replace('-', '_') + '_{tag}'
-        assert not assets.does_asset_exist(destination)
-        m = assets.duplicate_asset(source, destination)
+        if install_project:
+            m = assets.load_asset(source)
+        else:
+            assert not assets.does_asset_exist(destination)
+            m = assets.duplicate_asset(source, destination)
         assert m
         color, normal, parent = sand_inputs(m)
         audit[name] = examine(m, color, normal)
@@ -131,6 +138,9 @@ for mode in {MODES[1:]!r}:
         assert not errors, errors
         materials[name] = m
     unreal._sanctuary_sand_variants[mode] = materials
+if install_project:
+    for m in unreal._sanctuary_sand_variants['pale-fine'].values():
+        assert assets.save_loaded_asset(m, only_if_is_dirty=False)
 with open({str(audit_path)!r}, 'x', encoding='utf-8') as stream:
     json.dump(audit, stream, indent=2)
 ''')

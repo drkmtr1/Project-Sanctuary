@@ -65,18 +65,18 @@ def window_dimensions(pid):
     return {'per_monitor_v2': bool(previous_dpi), 'windows': windows}
 
 
-def run_capture(output, route):
+def run_capture(output, route, game_path=GAME, extra_arguments=()):
     log = output / 'traverse.log'
     frames = output / 'frames.csv'
     raw_present = output / 'presentmon.csv'
-    arguments = [str(GAME), LEVEL, '-windowed', '-ForceRes', '-ResX=1920', '-ResY=1080', '-dx12',
+    arguments = [str(game_path), LEVEL, '-windowed', '-ForceRes', '-ResX=1920', '-ResY=1080', '-dx12',
                  '-unattended', '-NoSplash', '-NoSound', '-NoTraceServer', '-UDPMESSAGING_TRANSPORT_ENABLE=0',
                  f'-ABSLOG={log}', f'-SanctuaryBeachTraverse={route}', f'-SanctuaryBeachTraverseReport={frames}',
-                 f'-ExecCmds=r.RenderTargetPool.LogCreationSizes 1,{DISPLAY_CVARS}']
+                 f'-ExecCmds=r.RenderTargetPool.LogCreationSizes 1,{DISPLAY_CVARS}', *extra_arguments]
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = subprocess.SW_HIDE
-    with subprocess.Popen(arguments, cwd=GAME.parent, startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW) as game:
+    with subprocess.Popen(arguments, cwd=game_path.parent, startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW) as game:
         try:
             started = time.monotonic()
             print(f'Warming the packaged route for {WARMUP_S} seconds (PID {game.pid})', flush=True)
